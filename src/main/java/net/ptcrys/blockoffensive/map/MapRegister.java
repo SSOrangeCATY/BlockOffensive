@@ -30,12 +30,14 @@ public class MapRegister {
 
         event.registerData(CSGameMap.class, "CSGameMaps",
                 new SaveHolder.Builder<>(CSGameMap.CODEC)
+                        .withValidatedReplacement(CSMapDefinition.CODEC)
                         .withLoadHandler(CSGameMap::load)
                         .withSaveHandler(CSGameMap::save)
                         .build());
 
         event.registerData(CSDeathMatchMap.class, "CSDeathMatchMaps",
                 new SaveHolder.Builder<>(CSDeathMatchMap.CODEC)
+                        .withValidatedReplacement(CSMapDefinition.CODEC)
                         .withLoadHandler(CSDeathMatchMap::load)
                         .withSaveHandler(CSDeathMatchMap::save)
                         .build());

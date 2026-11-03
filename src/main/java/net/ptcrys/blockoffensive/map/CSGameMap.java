@@ -52,6 +52,8 @@ import net.ptcrys.fpsmatch.core.data.Setting;
 import net.ptcrys.fpsmatch.core.entity.BlastBombEntity;
 import net.ptcrys.fpsmatch.core.map.BlastBombState;
 import net.ptcrys.fpsmatch.core.map.DeathContext;
+import net.ptcrys.fpsmatch.core.map.MapConstructionScope;
+import net.ptcrys.fpsmatch.core.map.MapInitialConfiguration;
 import net.ptcrys.fpsmatch.core.map.VoteObj;
 import net.ptcrys.fpsmatch.core.match.RoundContext;
 import net.ptcrys.fpsmatch.core.match.RoundLifecycle;
@@ -91,7 +93,6 @@ import net.minecraftforge.network.PacketDistributor;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.tacz.guns.entity.EntityKineticBullet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -111,24 +112,27 @@ public class CSGameMap extends CSMap {
     /**
      * Codec序列化配置（用于地图数据保存/加载）
      */
-    public static final Codec<CSGameMap> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            // 基础地图数据
-            Codec.STRING.fieldOf("mapName").forGetter(CSGameMap::getMapName),
-            AreaData.CODEC.fieldOf("mapArea").forGetter(CSGameMap::getMapArea),
-            ResourceLocation.CODEC.fieldOf("serverLevel").forGetter(map -> map.getServerLevel().dimension().location()),
-            CapabilityMap.Wrapper.DATA_CODEC.fieldOf("capabilities").forGetter(csGameMap -> csGameMap.getCapabilityMap().getData().data()),
-            // 队伍数据
-            Codec.unboundedMap(
-                    Codec.STRING,
-                    CapabilityMap.Wrapper.CODEC).fieldOf("teams").forGetter(csGameMap -> csGameMap.getMapTeams().getData()))
-            .apply(instance, CSGameMap::new));
+    public static final Codec<CSGameMap> CODEC = CSMapDefinition.CODEC.xmap(
+            definition -> {
+                FPSMCore.getInstance().requireUnoccupiedMapName(CSGameMap.TYPE, definition.mapName());
+                return new CSGameMap(definition.mapName(), definition.mapArea(), definition.serverLevel(),
+                        definition.capabilities(), definition.teams());
+            },
+            map -> {
+                try (LegacyPersistence legacyPersistence = map.openLegacyPersistence()) {
+                    return new CSMapDefinition(map.getMapName(), map.getMapArea(),
+                            map.getServerLevel().dimension().location(), map.getCapabilityMap().getData().data(),
+                            map.getMapTeams().getData());
+                }
+            });
 
     public static void save(FPSMDataManager manager) {
-        FPSMCore.getInstance().getMapByClass(CSGameMap.class)
-                .forEach((map -> {
-                    map.saveConfig();
-                    manager.saveData(map, map.getMapName(), false);
-                }));
+        List<CSGameMap> maps = List.copyOf(FPSMCore.getInstance().getLegacyMapsByClass(CSGameMap.class));
+        for (CSGameMap map : maps) map.requireLegacyPersistence();
+        for (CSGameMap map : maps) {
+            map.saveConfig();
+            manager.saveData(map, map.getMapName(), false);
+        }
     }
 
     private static final List<Class<? extends MapCapability>> MAP_CAPABILITIES = List.of(DemolitionModeCapability.class, GameEndTeleportCapability.class);
@@ -198,7 +202,28 @@ public class CSGameMap extends CSMap {
      * @see #addTeam(TeamData) 初始化时自动添加CT和T阵营
      */
     public CSGameMap(ServerLevel serverLevel, String mapName, AreaData areaData) {
-        super(serverLevel, mapName, areaData, MAP_CAPABILITIES, TEAM_CAPABILITIES);
+        super(unoccupiedConstructionLevel(serverLevel, TYPE, mapName), mapName, areaData, MAP_CAPABILITIES, TEAM_CAPABILITIES);
+        initializeConfiguredMap();
+    }
+
+    /** Builds an unpublished candidate from the fixed project settings without reading legacy CFG. */
+    public static CSGameMap createConfigured(ServerLevel serverLevel, String mapName,
+                                             AreaData areaData, MapInitialConfiguration initialConfiguration) {
+        if (!MapConstructionScope.isConstructing()) {
+            throw new IllegalStateException("Configured CS construction requires an active construction scope");
+        }
+        return new CSGameMap(Objects.requireNonNull(serverLevel), Objects.requireNonNull(mapName),
+                Objects.requireNonNull(areaData), Objects.requireNonNull(initialConfiguration));
+    }
+
+    private CSGameMap(ServerLevel serverLevel, String mapName, AreaData areaData,
+                      MapInitialConfiguration initialConfiguration) {
+        super(unoccupiedConstructionLevel(serverLevel, TYPE, mapName), mapName, areaData,
+                MAP_CAPABILITIES, TEAM_CAPABILITIES, TEAM_CAPABILITIES, initialConfiguration);
+        initializeConfiguredMap();
+    }
+
+    private void initializeConfiguredMap() {
         this.registerCommands();
         CapabilityMap.getMapCapability(this, DemolitionModeCapability.class).ifPresent(cap -> cap.setDemolitionTeam(this.getT()));
         this.getT().setEnableRounds(true);
@@ -395,7 +420,7 @@ public class CSGameMap extends CSMap {
     @Override
     public MapTeams.JoinTeamResult join(String teamName, ServerPlayer player) {
         MapTeams.JoinTeamResult result = super.join(teamName, player);
-        if (result.isSuccess() && allowSpecAttach.get() && teamName.equals("spectator")) {
+        if (result.isSuccess() && allowSpecAttach.get() && "spectator".equals(teamName)) {
             BOSpecManager.requestAttachTeammate(player);
         }
         return result;
@@ -419,9 +444,17 @@ public class CSGameMap extends CSMap {
      * @see #giveBlastTeamBomb() 给爆破方分配C4
      */
     public boolean start() {
+        return start(() -> {}, () -> {});
+    }
+
+    /** The two runtime-test gates precede spawn assignment and native cleanup/player delivery. */
+    public boolean start(Runnable ready, Runnable beforeDelivery) {
+        Objects.requireNonNull(ready);
+        Objects.requireNonNull(beforeDelivery);
         if (!super.start()) {
             return false;
         }
+        ready.run();
 
         MapTeams mapTeams = getMapTeams();
 
@@ -435,7 +468,7 @@ public class CSGameMap extends CSMap {
             return false;
         }
 
-        cleanupMap();
+        if (!cleanupMap(beforeDelivery)) return false;
         initializeTeams(mapTeams);
 
         initializeAllJoinedPlayers(mapTeams);
@@ -627,12 +660,10 @@ public class CSGameMap extends CSMap {
 
     @Override
     protected boolean shouldAdvanceRoundLifecycle() {
-        // 注意：不能因 isWaitingOverTimeVote 冻结回合流——12-12 后必须让回合流继续，
-        // 由 cleanupMap → handleOvertimeAndTeamSwitch → handleNormalTimeLogic 触发
-        // startOvertimeSequence 按模式处理；否则 startOvertimeSequence 永远不会被调用，
-        // VOTE/AUTO/DISABLED 三种模式都会卡死在 12-12（此前的冻结机制 bug）。
-        // 递归防护由 overtimeTerminating 守卫承担。
-        return !checkPauseTime() && !checkWarmUpTime() && !isKnifeSelectingVote();
+        // roundVictory starts overtime voting immediately after score/economy settlement.
+        // Keep the ended round in place until that vote resolves; CSMap still ticks the vote.
+        // AUTO clears this flag, so its ordinary round-end transition remains enabled.
+        return !checkPauseTime() && !checkWarmUpTime() && !isKnifeSelectingVote() && !isWaitingOverTimeVote;
     }
 
     @Override
@@ -949,11 +980,8 @@ public class CSGameMap extends CSMap {
         if (!isOvertime) {
             if (getT().getScores() == targetForOvertime && getCT().getScores() == targetForOvertime) {
                 this.isWaitingOverTimeVote = true;
-                // 注意：不在此处就地处理各模式；由 cleanupMap → handleOvertimeAndTeamSwitch
-                // → handleNormalTimeLogic → startOvertimeSequence 统一按模式处理。
-                // startOvertimeSequence 会先置位 overtimeTerminating 守卫防递归，
-                // 且 shouldAdvanceRoundLifecycle 不再因 isWaitingOverTimeVote 冻结回合流，
-                // 否则 startOvertimeSequence 永远不会被触发（VOTE/AUTO/DISABLED 全部卡死）。
+                // roundVictory dispatches the configured overtime mode after economy settlement.
+                // While VOTE is pending, lifecycle advancement waits for its success/reset callback.
             }
         }
     }
@@ -1345,9 +1373,24 @@ public class CSGameMap extends CSMap {
     }
 
     public boolean cleanupMap() {
+        return cleanupMap(() -> {});
+    }
+
+    private boolean cleanupMap(Runnable beforeDelivery) {
+        return cleanupMap(beforeDelivery, true);
+    }
+
+    @Override
+    protected boolean cleanupMapForReset() {
+        return cleanupMap(() -> {}, false);
+    }
+
+    private boolean cleanupMap(Runnable beforeDelivery, boolean advanceRound) {
         if (!super.cleanupMap()) {
             return false;
         }
+        // ClearEvent can revoke authority. No cleanup/player effects may precede this gate.
+        beforeDelivery.run();
 
         MapTeams mapTeams = getMapTeams();
         int ctScore = getCT().getScores();
@@ -1357,7 +1400,9 @@ public class CSGameMap extends CSMap {
         cleanupSpecificEntities();
         notifySpectatorsOfBombFuse();
 
-        boolean shouldSwitchTeams = handleOvertimeAndTeamSwitch(ctScore, tScore);
+        // A terminal reset still cleans entities and players, but old scores cannot
+        // start overtime, switch sides, or recursively settle another match.
+        boolean shouldSwitchTeams = advanceRound && handleOvertimeAndTeamSwitch(ctScore, tScore);
 
         resetMapBaseState();
 
@@ -1394,8 +1439,7 @@ public class CSGameMap extends CSMap {
      * @return 是否需要切换队伍
      */
     private boolean handleOvertimeAndTeamSwitch(int ctScore, int tScore) {
-        // 守卫：加时结算（handleVictory + reset）进行中，reset() → cleanupMap() 会再次进入本方法，
-        // 若比分仍为 12-12 会无限递归（DISABLED 模式）。已置位则直接返回，不再触发。
+        // 普通回合清理不可重复发起同一次加时转换。终局重置不会进入本方法。
         if (overtimeTerminating) {
             return false;
         }
@@ -1424,6 +1468,11 @@ public class CSGameMap extends CSMap {
      * 处理正常比赛时间的逻辑
      */
     private boolean handleNormalTimeLogic(int ctScore, int tScore, int maxNormalScore, int overtimeTriggerScore) {
+        // A first-to-one match has no regulation halftime or tied-score overtime.
+        if (maxNormalScore <= 0) {
+            return false;
+        }
+
         // 检查是否触发加时赛：双方都达到触发分数
         if (ctScore == overtimeTriggerScore && tScore == overtimeTriggerScore) {
             startOvertimeSequence();
@@ -1451,7 +1500,7 @@ public class CSGameMap extends CSMap {
      * VOTE=发起加时投票；AUTO=直接进入加时；DISABLED=直接判平局。
      */
     private void startOvertimeSequence() {
-        // 加时结算开始：置位守卫，防止 reset() 重入 cleanupMap 再次触发本流程导致无限递归
+        // 加时结算开始：防止普通回合清理重复发起本次转换。
         overtimeTerminating = true;
         setBombEntity(null);
         currentRoundTime = 0;
@@ -1493,7 +1542,7 @@ public class CSGameMap extends CSMap {
                 // 加时段数上限保护：达到上限则判平局结束，防止无限加时（0=无限）
                 int maxSegments = BOConfig.common.overtimeMaxSegments.get();
                 if (maxSegments > 0 && overCount >= maxSegments) {
-                    // 置位守卫：reset 会重入 cleanupMap 再次进入本方法，避免再次进入加时判定形成递归
+                    // 标记本次加时结算已开始。
                     overtimeTerminating = true;
                     handleVictory(null);
                     reset();
@@ -1686,30 +1735,32 @@ public class CSGameMap extends CSMap {
 
     @Override
     public void reset() {
-        super.reset();
-        scoreboardHistory.reset();
-        resetMatchClock();
-        MapTeams mapTeams = this.getMapTeams();
-        this.isOvertime = false;
-        this.isWaitingOverTimeVote = false;
-        this.deferringOvertimeRoundStart = false;
-        this.overCount = 0;
-        this.isShopLocked = false;
-        this.roundStarted = false;
-        this.isError = false;
-        this.isStart = false;
-        this.isWaiting = false;
-        this.isWaitingWinner = false;
-        this.isWarmTime = false;
-        this.isPause = false;
-        this.currentRoundTime = 0;
-        this.currentPauseTime = 0;
-        this.isKnifeSelected = false;
-        mapTeams.getJoinedPlayers().forEach(data -> {
-            data.getPlayer().ifPresent(this::resetPlayerClientData);
-            BulletproofArmorAttribute.removePlayer(data.getOwner());
+        runObservedReset(CSGameMap.class, () -> {
+            super.reset();
+            scoreboardHistory.reset();
+            resetMatchClock();
+            MapTeams mapTeams = this.getMapTeams();
+            this.isOvertime = false;
+            this.isWaitingOverTimeVote = false;
+            this.deferringOvertimeRoundStart = false;
+            this.overCount = 0;
+            this.isShopLocked = false;
+            this.roundStarted = false;
+            this.isError = false;
+            this.isStart = false;
+            this.isWaiting = false;
+            this.isWaitingWinner = false;
+            this.isWarmTime = false;
+            this.isPause = false;
+            this.currentRoundTime = 0;
+            this.currentPauseTime = 0;
+            this.isKnifeSelected = false;
+            mapTeams.getJoinedPlayers().forEach(data -> {
+                data.getPlayer().ifPresent(this::resetPlayerClientData);
+                BulletproofArmorAttribute.removePlayer(data.getOwner());
+            });
+            mapTeams.reset();
         });
-        mapTeams.reset();
     }
 
     /**

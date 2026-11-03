@@ -1,0 +1,71 @@
+// Diagnostic code is test code in the two existing game projects. No probe projects or JARs.
+// Host diagnostics stay under test sources but require the game's transformed classpath.
+// Keep the existing pure BO tests independent of MC/Forge; compile probes via the gate below.
+// Real weapon content checks run the same private backend as production, with the exact
+// TACZ-provided runtime extracted by FPSMatch. These jars never enter the BO product jar.
+def builtinScriptTestRuntime = files(
+        'FPSMatch/build/verified-luaj/luaj-core-3.0.8-figura.jar',
+        'FPSMatch/build/verified-luaj/luaj-jse-3.0.8-figura.jar')
+        .builtBy(gradle.includedBuild('FPSMatch').task(':extractVerifiedLuaJ'))
+dependencies { testRuntimeOnly builtinScriptTestRuntime }
+sourceSets.test.java {
+    exclude 'net/ptcrys/probe/**'
+    exclude 'thirdparty/q37/**'
+    exclude 'net/ptcrys/fpsmatch/editor/core/nativejsonprobe/**'
+    exclude 'net/ptcrys/fpsmatch/editor/core/registrationprobe/**'
+    exclude 'net/ptcrys/fpsmatch/editor/core/weaponprobe/**'
+}
+
+tasks.register('verifyEditorProbeSources', JavaCompile) {
+    group = 'verification'
+    description = 'Strict Java 17 compile of the existing editor host diagnostics; does not launch a game.'
+    dependsOn tasks.named('classes'), gradle.includedBuild('FPSMatch').task(':classes')
+    source fileTree('src/test/java') {
+        include 'net/ptcrys/probe/confirmed/ConfirmedWorldProbe.java'
+        include 'net/ptcrys/probe/confirmed/RuntimeKitsHostProbe.java'
+        include 'net/ptcrys/probe/confirmed/RuntimePersistenceHostProbe.java'
+        include 'net/ptcrys/probe/confirmed/RuntimeMapFactoryHostProbe.java'
+        include 'net/ptcrys/probe/confirmed/RuntimeDmFactoryHostProbe.java'
+        include 'net/ptcrys/probe/confirmed/RuntimeDmFactoryFaultProbe.java'
+        include 'net/ptcrys/probe/confirmed/WorldIdentityRegistrationHostProbe.java'
+        include 'net/ptcrys/probe/construction/MapConstructionProbe.java'
+        include 'net/ptcrys/probe/dmlive/EditorDmLiveProbe.java'
+        include 'net/ptcrys/probe/dmlive/ProbeInput.java'
+        include 'net/ptcrys/probe/initialconfig/InitialConfigurationProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/nativejsonprobe/ClientNativeJsonProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/nativejsonprobe/NativeItemJsonChecks.java'
+        include 'net/ptcrys/fpsmatch/editor/core/nativejsonprobe/NativeJsonDmCheck.java'
+        include 'net/ptcrys/fpsmatch/editor/core/nativejsonprobe/NativeJsonProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/nativejsonprobe/ProbePaths.java'
+        include 'net/ptcrys/fpsmatch/editor/core/registrationprobe/ClientRegistrationProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/registrationprobe/RegistrationProbe.java'
+        include 'net/ptcrys/probe/lifetime/CapabilityCleanupProbe.java'
+        include 'net/ptcrys/probe/lifetime/ServerLifetimeProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/weaponprobe/ClientWeaponProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/weaponprobe/NativeItemDiagnostic.java'
+        include 'net/ptcrys/fpsmatch/editor/core/weaponprobe/WeaponProbe.java'
+        include 'thirdparty/q37/PublicRegistrationContribution.java'
+    }
+    source fileTree('FPSMatch/src/test/java') {
+        include 'net/ptcrys/fpsmatch/editor/core/examples/PinnedPackConsumer.java'
+        include 'net/ptcrys/fpsmatch/editor/core/fontprobe/FontProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/fontprobe/FontProbeScreen.java'
+        include 'net/ptcrys/fpsmatch/editor/core/nativeitemprobe/ClientNativeItemProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/nativeitemprobe/NativeItemContractChecks.java'
+        include 'net/ptcrys/fpsmatch/editor/core/nativeitemprobe/NativeItemFixtureDiagnostic.java'
+        include 'net/ptcrys/fpsmatch/editor/core/nativeitemprobe/NativeItemProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/pinnedprobe/ClientPinnedPackProbe.java'
+        include 'net/ptcrys/fpsmatch/editor/core/pinnedprobe/PinnedPackDiagnostic.java'
+        include 'net/ptcrys/fpsmatch/editor/core/pinnedprobe/PinnedPackProbe.java'
+        include 'net/ptcrys/probe/binding/WorldBindingProbe.java'
+    }
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output + files('FPSMatch/build/classes/java/main')
+    destinationDirectory = layout.buildDirectory.dir('editor-probe-source-verification')
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
+    options.release = 17
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xlint:all', '-Werror', '-proc:none'])
+    doFirst { options.compilerArgs.removeAll { it == '-Xlint:-deprecation' || it == '-Xlint:-removal' } }
+}
+
+tasks.named('check').configure { dependsOn tasks.named('verifyEditorProbeSources') }

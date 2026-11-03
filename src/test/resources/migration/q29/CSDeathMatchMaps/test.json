@@ -1,0 +1,626 @@
+{
+  "version": 1,
+  "data": {
+    "serverLevel": "minecraft:overworld",
+    "capabilities": {
+      "GameEndTeleportCapability": ""
+    },
+    "teams": {
+      "ct": {
+        "capabilities": {
+          "StartKitsCapability": [],
+          "SpawnPointCapability": [
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                48.45131430219719,
+                -60.0,
+                59.40665569726944
+              ],
+              "Yaw": 6.450047,
+              "Pitch": 127.01099
+            },
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                44.62201666899105,
+                -60.0,
+                56.686693214783766
+              ],
+              "Yaw": 7.3498425,
+              "Pitch": -46.54016
+            }
+          ],
+          "ShopCapability": {
+            "mapName": "ct",
+            "defaultMoney": 16000,
+            "shopData": {
+              "EQUIPMENT": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "PISTOL": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "MID_RANK": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "RIFLE": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "THROWABLE": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ]
+            }
+          }
+        }
+      },
+      "t": {
+        "capabilities": {
+          "StartKitsCapability": [],
+          "SpawnPointCapability": [
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                46.542711399121174,
+                -60.0,
+                56.4276673364656
+              ],
+              "Yaw": 10.6499195,
+              "Pitch": -0.4625244
+            },
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                46.49625635373209,
+                -60.0,
+                60.39715139342022
+              ],
+              "Yaw": 5.8499436,
+              "Pitch": 179.97961
+            }
+          ],
+          "ShopCapability": {
+            "mapName": "t",
+            "defaultMoney": 16000,
+            "shopData": {
+              "EQUIPMENT": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "PISTOL": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "MID_RANK": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "RIFLE": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "THROWABLE": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ]
+            }
+          }
+        }
+      },
+      "spectator": {
+        "capabilities": {
+          "SpawnPointCapability": [
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                46.0,
+                -59.0,
+                58.0
+              ],
+              "Yaw": 0.0,
+              "Pitch": 0.0
+            }
+          ]
+        }
+      }
+    },
+    "mapName": "test",
+    "mapArea": {
+      "Position1": [
+        35,
+        -61,
+        71
+      ],
+      "Position2": [
+        57,
+        -57,
+        45
+      ]
+    }
+  }
+}

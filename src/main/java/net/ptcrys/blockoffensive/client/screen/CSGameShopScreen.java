@@ -44,6 +44,7 @@ public final class CSGameShopScreen extends ModernScreen {
     private SlotRef hoveredSlot;
     private boolean preferInventoryPreview;
     private PendingShopAction feedbackAction;
+    private String feedbackMessageKey;
     private boolean feedbackFailed;
     private int feedbackTicks, dropRefreshTicks, actionTick, dropPage;
     private int keyboardCategory = -1;
@@ -151,8 +152,18 @@ public final class CSGameShopScreen extends ModernScreen {
         teamAccent = FPSMClient.getGlobalData().isCurrentTeam("ct") ? ShopStyle.CT_ACCENT : ShopStyle.T_ACCENT;
         // Reference coordinates are physical 1920 x 1080 pixels, independent of GUI scale.
         List<Node> nodes = new ArrayList<>();
+        if (feedbackAction != null && feedbackMessageKey != null) {
+            String actionKey = feedbackAction.action() == ShopAction.BUY ? "blockoffensive.shop.feedback.buy" : "blockoffensive.shop.feedback.return";
+            String heading = tr(actionKey, feedbackAction.itemName());
+            String message = tr(feedbackMessageKey);
+            if (feedbackMessageKey.startsWith("blockoffensive.shop.result.")) message = tr("blockoffensive.shop.feedback.rejected", message);
+            nodes.add(canvas("feedback.panel", List.of(
+                    text("feedback.item", heading).hint(heading).at(14, 2, 922, 23),
+                    text(feedbackFailed ? "feedback.error" : "feedback.message", message).hint(message).at(14, 25, 922, 44)))
+                    .at(252, 102, 950, 72));
+        }
         nodes.add(canvas("header", List.of(title("money", "$" + displayMoney()).at(40, 3, 245, 35),
-                text("time", tr("blockoffensive.shop.title.cooldown", clockText())).at(325, 3, 310, 35),
+                text("time", CSClientData.canOpenShop ? tr("blockoffensive.shop.title.cooldown", clockText()) : tr("blockoffensive.shop.feedback.closed")).at(325, 3, 310, 35),
                 text("next", tr("blockoffensive.shop.title.min.money", "$" + String.format(Locale.ROOT, "%,d", CSClientData.getNextRoundMinMoney()))).at(650, 3, 285, 35)))
                 .surface().at(252, 180, 950, 41));
         nodes.add(canvas("shop.surface", List.of()).surface().at(252, 225, 950, 552));
@@ -177,8 +188,7 @@ public final class CSGameShopScreen extends ModernScreen {
                     children.add((canBuy(slot) ? accent("number", Integer.toString(index + 1)) : muted("number", Integer.toString(index + 1))).at(11, 4, 16, 22));
                     children.add((canBuy(slot) ? accent("name", slot.name()) : muted("name", slot.name())).hint(slot.name()).at(29, 4, cw - 40, 20));
                     children.add(item("icon." + type + "." + index, slot.itemStack(), ShopItemArtwork.texture(slot.itemStack(), slot.texture())).at(18, 28, cw - 36, 38));
-                    String feedback = busy ? " …" : feedbackAction != null && feedbackAction.type() == type && feedbackAction.index() == index ? (feedbackFailed ? " !" : " ✓") : "";
-                    children.add((canBuy(slot) ? accent("price", "$" + slot.cost() + feedback) : muted("price", "$" + slot.cost() + feedback)).at(36, 66, cw - 47, 20));
+                    children.add((canBuy(slot) ? accent("price", "$" + slot.cost()) : muted("price", "$" + slot.cost())).at(36, 66, cw - 47, 20));
                     if (slot.canReturn()) children.add(iconButton("refund", "rotate-cw", tr("blockoffensive.shop.refund", slot.name()), CSClientData.canOpenShop && !busy, () -> sendShopAction(type, slotIndex, ShopAction.RETURN))
                             .hint(tr("blockoffensive.shop.refund", slot.name())).at(5, 63, 27, 25));
                     if (slot.boughtCount() > 0) children.add(accent("owned", "•".repeat(Math.min(5, slot.boughtCount()))).at(34, 77, cw - 68, 12));
@@ -222,15 +232,19 @@ public final class CSGameShopScreen extends ModernScreen {
     public void tick() {
         actionTick++;
         actionProgress.reconcile(ref -> FPSMClient.getGlobalData().getSlotData(ref.type().name(), ref.index()).boughtCount());
-        for (var retry : actionProgress.retries(actionTick)) {
-            PendingShopAction pending = pendingActions.get(retry.id());
-            if (pending != null) transmitShopAction(retry.id(), pending);
-        }
         for (long expired : actionProgress.expire(actionTick)) {
-            pendingActions.remove(expired);
+            PendingShopAction pending = pendingActions.remove(expired);
+            if (pending != null && pending.equals(feedbackAction)) showFeedback(pending, "blockoffensive.shop.request_timeout", true, 100);
             if (minecraft != null && minecraft.player != null) minecraft.player.displayClientMessage(Component.translatable("blockoffensive.shop.request_timeout"), true);
         }
-        pendingActions.entrySet().removeIf(entry -> actionTick - entry.getValue().sentTick() >= 120);
+        // Slot synchronization can finish before an optional result packet. A missing result
+        // must not leave the last request looking pending forever or claim rejection.
+        pendingActions.entrySet().removeIf(entry -> {
+            PendingShopAction pending = entry.getValue();
+            if (actionTick - pending.sentTick() < 120) return false;
+            if (pending.equals(feedbackAction)) showFeedback(pending, "blockoffensive.shop.request_timeout", true, 100);
+            return true;
+        });
         if (!CSClientData.canOpenShop) actionProgress.cancelRefundAll();
         List<SlotRef> slots = new ArrayList<>();
         for (ItemType type : ItemType.values()) for (int index = 0; index < type.slotCount(); index++) slots.add(new SlotRef(type, index));
@@ -305,6 +319,8 @@ public final class CSGameShopScreen extends ModernScreen {
         playerPreview = null;
         hoveredSlot = null;
         feedbackAction = null;
+        feedbackMessageKey = null;
+        feedbackTicks = 0;
         super.removed();
     }
 
@@ -319,40 +335,65 @@ public final class CSGameShopScreen extends ModernScreen {
 
     private void sendShopAction(ItemType type, int index, ShopAction action) {
         ClientShopSlot slot = FPSMClient.getGlobalData().getSlotData(type.name(), index);
-        if (!CSClientData.canOpenShop || slot.itemStack().isEmpty()) return;
-        if (action == ShopAction.BUY && !canBuy(slot)) return;
-        if (action == ShopAction.RETURN && !slot.canReturn()) return;
+        if (slot.itemStack().isEmpty()) return;
+        PendingShopAction pending = new PendingShopAction(FPSMClient.getGlobalData().getCurrentMap(), type, index, action, slot.revision(), actionTick, slot.name());
+        if (!CSClientData.canOpenShop) {
+            showFeedback(pending, "blockoffensive.shop.feedback.local_closed", true, 100);
+            return;
+        }
+        if (action == ShopAction.BUY && !canBuy(slot)) {
+            showFeedback(pending, slot.isLocked() ? "blockoffensive.shop.feedback.local_locked" : "blockoffensive.shop.feedback.local_funds", true, 100);
+            return;
+        }
+        if (action == ShopAction.RETURN && !slot.canReturn()) {
+            showFeedback(pending, "blockoffensive.shop.feedback.local_return", true, 100);
+            return;
+        }
         SlotRef ref = new SlotRef(type, index);
-        if (actionProgress.isBusy(ref)) return;
+        if (actionProgress.isBusy(ref)) {
+            // Keep the original request identity so its result/timeout owns the feedback.
+            pendingActions.values().stream().filter(p -> p.type() == type && p.index() == index).findFirst()
+                    .ifPresent(p -> showFeedback(p, "blockoffensive.shop.feedback.pending", false, 120));
+            return;
+        }
         long id = NEXT_REQUEST_ID.incrementAndGet();
-        PendingShopAction pending = new PendingShopAction(type, index, action, actionTick);
         pendingActions.put(id, pending);
         actionProgress.start(id, ref, slot.boughtCount(), action == ShopAction.BUY ? 1 : -1, actionTick);
+        showFeedback(pending, "blockoffensive.shop.feedback.pending", false, 120);
         transmitShopAction(id, pending);
+    }
+
+    private void showFeedback(PendingShopAction pending, String messageKey, boolean failed, int ticks) {
+        feedbackAction = pending;
+        feedbackMessageKey = messageKey;
+        feedbackFailed = failed;
+        feedbackTicks = ticks;
     }
 
     private void transmitShopAction(long id, PendingShopAction pending) {
         NetworkPacketRegister.getChannelFromCache(ShopActionC2SPacket.class).sendToServer(new ShopActionC2SPacket(
-                id, FPSMClient.getGlobalData().getCurrentMap(), pending.type(), pending.index(), pending.action()));
+                id, pending.mapName(), pending.type(), pending.index(), pending.action()).revision(pending.revision()));
     }
 
     private void handleShopActionResult(ShopActionResultS2CPacket packet) {
         PendingShopAction pending = pendingActions.get(packet.requestId());
         if (pending == null || !pending.matches(packet.type(), packet.index(), packet.action())) return;
         pendingActions.remove(packet.requestId());
-        feedbackAction = pending;
-        feedbackFailed = !packet.result().accepted();
         if (packet.result().accepted()) {
-            feedbackTicks = 10;
+            actionProgress.accepted(packet.requestId());
+            showFeedback(pending, packet.action() == ShopAction.BUY ? "blockoffensive.shop.feedback.purchased" : "blockoffensive.shop.feedback.returned", false, 60);
             // Only an acknowledged transaction switches back to the live inventory priority.
             // A new hovered card re-enables inspection, including while purchase packets settle.
             preferInventoryPreview = true;
             if (packet.action() == ShopAction.BUY) playPurchaseSound(pending.type(), pending.index());
-        } else if (Minecraft.getInstance().player != null) {
+        } else {
             actionProgress.rejected(packet.requestId());
-            feedbackTicks = 8;
-            Minecraft.getInstance().player.displayClientMessage(Component.translatable("blockoffensive.shop.result." + packet.result().code().name().toLowerCase(Locale.ROOT)), true);
+            String messageKey = "blockoffensive.shop.result." + packet.result().code().name().toLowerCase(Locale.ROOT);
+            showFeedback(pending, messageKey, true, 100);
+            if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.displayClientMessage(Component.translatable(messageKey), true);
         }
+        // Packet callbacks arrive between ticks; publish their complete message immediately.
+        if (Minecraft.getInstance().screen == this) refresh();
     }
 
     private static void playPurchaseSound(ItemType type, int index) {
@@ -368,7 +409,7 @@ public final class CSGameShopScreen extends ModernScreen {
 
     private record SlotRef(ItemType type, int index) {}
 
-    private record PendingShopAction(ItemType type, int index, ShopAction action, int sentTick) {
+    private record PendingShopAction(String mapName, ItemType type, int index, ShopAction action, long revision, int sentTick, String itemName) {
 
         boolean matches(String t, int i, ShopAction a) {
             return type.name().equals(t) && index == i && action == a;

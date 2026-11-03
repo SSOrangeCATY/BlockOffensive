@@ -1,0 +1,63 @@
+// Explicit Q68 development diagnostic, never applied by ordinary builds.
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+
+gradle.afterProject { p ->
+    if (p != p.rootProject || p.projectDir.canonicalFile != new File('F:/BlockOffensive').canonicalFile) return
+    def allowed = ['compileEditorConfirmedWorldProbeJava', 'runEditorConfirmedWorldAcceptance']
+    def requested = gradle.startParameter.taskNames.collect { it.tokenize(':').last() }
+    if (requested.isEmpty() || requested.any { !allowed.contains(it) }) throw new GradleException('Only explicit world binding diagnostic tasks allowed')
+    ['JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS'].each { name ->
+        if (System.getenv(name)) throw new GradleException('JVM injection refused: ' + name)
+    }
+    if (System.properties.any { k, v -> k.toString().startsWith('fpsmatch.storage.jdbc.') && v.toString() }) throw new GradleException('JDBC properties refused')
+    def raw = p.findProperty('editorConfirmedWorldGameDir')
+    if (raw == null) throw new GradleException('Supply -PeditorConfirmedWorldGameDir=<fresh Q58 attempt>/game')
+    Path supplied = Path.of(raw.toString())
+    if (!supplied.isAbsolute() || supplied.any { it.toString() == '..' || it.toString() == '.' }) throw new GradleException('Absolute canonical path without traversal required')
+    Path game = supplied.normalize()
+    Path root = p.file('.local-artifacts/world-editor/rewrite/platform-batch07/Q58/host-runs').toPath().toAbsolutePath().normalize()
+    if (!game.startsWith(root) || game.nameCount != root.nameCount + 2 || game.fileName.toString() != 'game' || !game.parent.fileName.toString().startsWith('q68-')) throw new GradleException('Exact Q58/host-runs/<fresh>/game required')
+    Path component = game.root
+    for (Path part : game) {
+        component = component.resolve(part)
+        def attributes = Files.readAttributes(component, BasicFileAttributes, LinkOption.NOFOLLOW_LINKS)
+        if (attributes.isSymbolicLink() || attributes.isOther() || !attributes.isDirectory()) throw new GradleException('Nonregular directory: ' + component)
+    }
+    Path manifest = game.parent.resolve('input-manifest.json')
+    def ma = Files.readAttributes(manifest, BasicFileAttributes, LinkOption.NOFOLLOW_LINKS)
+    if (!ma.isRegularFile() || ma.isSymbolicLink() || ma.isOther() || ma.size() > 1048576) throw new GradleException('Fixed regular manifest required')
+    if (['run.started', 'host-result.json', 'host-failure.json', 'session-1-started.json'].any { Files.exists(game.parent.resolve(it), LinkOption.NOFOLLOW_LINKS) }
+            || ['logs', 'mcagent'].any { Files.exists(game.resolve(it), LinkOption.NOFOLLOW_LINKS) }) throw new GradleException('Attempt already ran')
+    def agent = p.file('.local-artifacts/world-editor/rewrite/platform-batch07/Q54/tool-control-02/mcagent-agent-q54.jar')
+    if (!agent.isFile()) throw new GradleException('Audited Q54 menu control agent missing')
+    def probe = p.sourceSets.create('editorConfirmedWorldProbe') {
+        java.setSrcDirs(['src/test/java/net/ptcrys/probe/confirmed'])
+        resources.setSrcDirs([])
+        compileClasspath += p.sourceSets.main.compileClasspath + p.sourceSets.main.output + p.files('FPSMatch/build/classes/java/main')
+        runtimeClasspath += p.sourceSets.main.runtimeClasspath
+    }
+    p.tasks.named(probe.compileJavaTaskName) {
+        dependsOn gradle.includedBuild('FPSMatch').task(':compileJava')
+        options.release = 17
+        options.compilerArgs.addAll(['-Xlint:all', '-Werror', '-proc:none'])
+        doFirst { options.compilerArgs.removeAll { it == '-Xlint:-deprecation' || it == '-Xlint:-removal' } }
+    }
+    p.legacyForge.mods.named('blockoffensive') { sourceSet(probe) }
+    p.legacyForge.runs.create('editorConfirmedWorldAcceptance') {
+        client()
+        gameDirectory = game.toFile()
+        programArguments.addAll('--width', '1280', '--height', '720')
+        systemProperty 'q68.probe.enabled', 'true'
+        systemProperty 'mcagent.testMode', 'false'
+        jvmArgument '-javaagent:' + agent.absolutePath + '=gameDir=' + game + ';minecraftVersion=1.20.1;target=forge'
+    }
+    p.tasks.named('runEditorConfirmedWorldAcceptance').configure {
+        doFirst {
+            if (!Files.isRegularFile(game.parent.resolve('capture.json'), LinkOption.NOFOLLOW_LINKS)) throw new GradleException('Prelaunch capture required')
+            Files.createFile(game.parent.resolve('run.started'))
+        }
+    }
+}

@@ -11,7 +11,6 @@ import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
@@ -21,7 +20,6 @@ import org.lwjgl.glfw.GLFW;
  * 与聊天命令 .a/.da 等价，二者可并存。
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(value = Dist.CLIENT)
 public class VoteKey {
 
     public static final KeyMapping VOTE_AGREE_KEY = new KeyMapping("key.blockoffensive.vote_agree.desc",

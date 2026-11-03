@@ -32,6 +32,7 @@ public final class ShopStyle {
         String key = node.key();
         if (changed) {
             if (key.equals("header")) view.setBackground(surface(0xD9080808, 0, 0, scale));
+            else if (key.equals("feedback.panel")) view.setBackground(surface(0xF0080808, 0, 4, scale));
             else if (key.endsWith(".surface")) view.setBackground(new MeshPanel(scale));
             else if (key.equals("footer.rule")) view.setBackground(surface(0x405F6265, 0, 0, scale));
             else if (key.startsWith("slot.empty.")) view.setBackground(surface(ShopSlotBackground.REST_COLOR, 0, 4, scale));
@@ -60,7 +61,11 @@ public final class ShopStyle {
         float size = 14;
         int gravity = Gravity.CENTER_VERTICAL | Gravity.LEFT;
         boolean bold = false;
-        if (key.equals("money")) {
+        if (key.startsWith("feedback.")) {
+            size = 18;
+            color = key.equals("feedback.error") ? 0xFFFFB7AB : key.equals("feedback.item") ? accent : 0xFFF1F1F1;
+            bold = key.equals("feedback.item");
+        } else if (key.equals("money")) {
             color = accent;
             size = 23;
             bold = true;
@@ -108,8 +113,10 @@ public final class ShopStyle {
         text.setTextStyle(bold ? 1 : 0);
         text.setGravity(gravity);
         text.setPadding(0, 0, 0, 0);
-        text.setSingleLine(true);
-        text.setEllipsize(icyllis.modernui.text.TextUtils.TruncateAt.END);
+        boolean feedbackMessage = key.equals("feedback.message") || key.equals("feedback.error");
+        text.setSingleLine(!feedbackMessage);
+        text.setMaxLines(feedbackMessage ? 2 : 1);
+        text.setEllipsize(feedbackMessage ? null : icyllis.modernui.text.TextUtils.TruncateAt.END);
     }
 
     private static ShapeDrawable surface(int color, int border, float radius, float scale) {

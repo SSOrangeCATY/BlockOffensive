@@ -1,4 +1,10 @@
 
+// Forge requests 0.6.+; pin the tested version to avoid querying unrelated
+// private/unavailable repositories for dynamic Maven version metadata.
+configurations.configureEach {
+    resolutionStrategy.force 'net.jodah:typetools:0.6.3'
+}
+
 // Modern UI shares these libraries with Minecraft.
 def withoutMinecraftLibraries = { dependency ->
     dependency.exclude group: 'org.apache.logging.log4j'
@@ -8,8 +14,12 @@ def withoutMinecraftLibraries = { dependency ->
     dependency.exclude group: 'it.unimi.dsi', module: 'fastutil'
 }
 
-// Dependencies
+// The existing FPSMatch game artifact owns the shared editor implementation.
+// BO domain sources and tests belong to this game project's normal source sets.
 dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:6.0.1'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.0.1'
     withoutMinecraftLibraries(additionalRuntimeClasspath(implementation("icyllis.modernui:ModernUI-Core:${modernui_core_version}")))
     withoutMinecraftLibraries(additionalRuntimeClasspath(implementation("icyllis.modernui:ModernUI-Markflow:${modernui_core_version}")))
     modImplementation "icyllis.modernui:ModernUI-Forge:${minecraft_version}-${modernui_forge_version}"

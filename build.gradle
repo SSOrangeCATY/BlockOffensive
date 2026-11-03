@@ -40,6 +40,7 @@ java {
 
 apply from: "$projectDir/gradle/scripts/moddevgradle.gradle"
 apply from: "$projectDir/dependencies.gradle"
+apply from: "$projectDir/gradle/scripts/editor-verification.gradle"
 apply from: "$projectDir/gradle/scripts/resources.gradle"
 apply from: "$projectDir/gradle/scripts/jars.gradle"
 apply from: "$projectDir/gradle/scripts/repositories.gradle"
@@ -94,4 +95,14 @@ publishing {
             }
         }
     }
+}
+
+// All migrated BO domain tests run in the existing game project's Jupiter 6 suite.
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    maxHeapSize = '256m'
+    maxParallelForks = 1
 }

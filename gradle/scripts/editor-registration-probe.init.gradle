@@ -1,0 +1,80 @@
+// Explicit development-only entry; never applied by a normal game or release build.
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
+import java.nio.file.NoSuchFileException
+import java.nio.file.attribute.BasicFileAttributes
+
+gradle.afterProject { p ->
+    if (p != p.rootProject || p.projectDir.canonicalFile != new File('F:/BlockOffensive').canonicalFile) return
+    def requested = gradle.startParameter.taskNames.collect { it.tokenize(':').last() }
+    def allowed = ['compileEditorRegistrationProbeJava', 'runEditorRegistrationAcceptance']
+    if (requested.isEmpty() || requested.any { !allowed.contains(it) }) {
+        throw new GradleException('Registration probe accepts only its explicit compile/run tasks')
+    }
+    ['JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS'].each { name ->
+        def value = System.getenv(name)
+        if (value != null && !value.isEmpty()) throw new GradleException('Nonempty JVM option variable: ' + name)
+    }
+    def raw = p.findProperty('editorRegistrationGameDir')
+    if (raw == null) throw new GradleException('Supply a fresh -PeditorRegistrationGameDir under Q37/host-runs')
+    Path supplied = Path.of(raw.toString())
+    if (!supplied.isAbsolute() || supplied.any { it.toString() == '..' }) throw new GradleException('Absolute path without parent traversal required')
+    Path game = supplied.normalize()
+    Path root = p.file('.local-artifacts/world-editor/rewrite/platform-batch07/Q37/host-runs').toPath().toAbsolutePath().normalize()
+    if (!game.startsWith(root) || game.nameCount != root.nameCount + 2 || game.fileName.toString() != 'game') {
+        throw new GradleException('Fresh Q37/host-runs/<attempt>/game required')
+    }
+    Path current = game.root
+    for (Path part : game) {
+        current = current.resolve(part)
+        try {
+            def attributes = Files.readAttributes(current, BasicFileAttributes, LinkOption.NOFOLLOW_LINKS)
+            if (attributes.isSymbolicLink() || attributes.isOther() || !attributes.isDirectory()) {
+                throw new GradleException('Nonregular directory component refused: ' + current)
+            }
+        } catch (NoSuchFileException missing) {
+            // Only actual absence permits creation later; access or attribute errors propagate.
+            break
+        }
+    }
+    if (Files.exists(game.parent.resolve('run.started')) || Files.exists(game.resolve('logs'))
+            || Files.exists(game.resolve('saves')) || Files.exists(game.resolve('mcagent'))) {
+        throw new GradleException('Game directory has already been run')
+    }
+    def diagnosticAgent = p.findProperty('editorRegistrationOwnerThreadAgent')
+    if (diagnosticAgent != null && diagnosticAgent.toString() != 'true') {
+        throw new GradleException('Diagnostic agent option only accepts true')
+    }
+    def agentFile = diagnosticAgent == null
+            ? new File('C:/Users/jumao/.codex/skills/minecraft-client-agent/assets/project/build/libs/mcagent-agent.jar')
+            : p.file('.local-artifacts/world-editor/rewrite/platform-batch07/Q37/tool-control/mcagent-agent-owner-thread.jar')
+    if (!agentFile.isFile()) throw new GradleException('Selected registration control agent is missing')
+    def externalClasses = p.file('.local-artifacts/world-editor/rewrite/platform-batch07/Q37/final/public-host-consumer/classes')
+    if (!new File(externalClasses, 'thirdparty/q37/PublicRegistrationContribution.class').isFile()) {
+        throw new GradleException('Compile the captured public host consumer first')
+    }
+    def probe = p.sourceSets.create('editorRegistrationProbe') {
+        java.setSrcDirs(['src/test/java/net/ptcrys/fpsmatch/editor/core/registrationprobe'])
+        resources.setSrcDirs([])
+        compileClasspath += p.sourceSets.main.compileClasspath + p.sourceSets.main.output + p.files(externalClasses)
+        runtimeClasspath += p.sourceSets.main.runtimeClasspath
+        output.dir(externalClasses)
+    }
+    p.tasks.named(probe.compileJavaTaskName) {
+        options.release = 17
+        options.compilerArgs.addAll(['-Xlint:all', '-Werror', '-proc:none'])
+    }
+    p.legacyForge.mods.named('blockoffensive') { sourceSet(probe) }
+    p.legacyForge.runs.create('editorRegistrationAcceptance') {
+        client()
+        gameDirectory = game.toFile()
+        programArguments.addAll('--width', '1280', '--height', '720')
+        systemProperty 'q37.probe.enabled', 'true'
+        systemProperty 'mcagent.testMode', 'false'
+        jvmArgument '-javaagent:' + agentFile.absolutePath + '=gameDir=' + game + ';minecraftVersion=1.20.1;target=forge'
+    }
+    p.tasks.named('runEditorRegistrationAcceptance').configure {
+        doFirst { Files.createFile(game.parent.resolve('run.started')) }
+    }
+}

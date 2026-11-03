@@ -18,6 +18,8 @@ import net.ptcrys.fpsmatch.core.data.PlayerData;
 import net.ptcrys.fpsmatch.core.data.Setting;
 import net.ptcrys.fpsmatch.core.data.SpawnPointData;
 import net.ptcrys.fpsmatch.core.map.DeathContext;
+import net.ptcrys.fpsmatch.core.map.MapConstructionScope;
+import net.ptcrys.fpsmatch.core.map.MapInitialConfiguration;
 import net.ptcrys.fpsmatch.core.match.RoundLifecycle;
 import net.ptcrys.fpsmatch.core.match.RoundResult;
 import net.ptcrys.fpsmatch.core.persistence.FPSMDataManager;
@@ -42,7 +44,6 @@ import net.minecraftforge.fml.common.Mod;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.*;
 
@@ -52,17 +53,19 @@ public class CSDeathMatchMap extends CSMap {
     /**
      * Codec序列化配置（用于地图数据保存/加载）
      */
-    public static final Codec<CSDeathMatchMap> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            // 基础地图数据
-            Codec.STRING.fieldOf("mapName").forGetter(CSDeathMatchMap::getMapName),
-            AreaData.CODEC.fieldOf("mapArea").forGetter(CSDeathMatchMap::getMapArea),
-            ResourceLocation.CODEC.fieldOf("serverLevel").forGetter(map -> map.getServerLevel().dimension().location()),
-            CapabilityMap.Wrapper.DATA_CODEC.fieldOf("capabilities").forGetter(csGameMap -> csGameMap.getCapabilityMap().getData().data()),
-            // 队伍数据
-            Codec.unboundedMap(
-                    Codec.STRING,
-                    CapabilityMap.Wrapper.CODEC).fieldOf("teams").forGetter(CSDeathMatchMap::getPersistentTeamData))
-            .apply(instance, CSDeathMatchMap::new));
+    public static final Codec<CSDeathMatchMap> CODEC = CSMapDefinition.CODEC.xmap(
+            definition -> {
+                FPSMCore.getInstance().requireUnoccupiedMapName(CSDeathMatchMap.TYPE, definition.mapName());
+                return new CSDeathMatchMap(definition.mapName(), definition.mapArea(), definition.serverLevel(),
+                        definition.capabilities(), definition.teams());
+            },
+            map -> {
+                try (LegacyPersistence legacyPersistence = map.openLegacyPersistence()) {
+                    return new CSMapDefinition(map.getMapName(), map.getMapArea(),
+                            map.getServerLevel().dimension().location(), map.getCapabilityMap().getData().data(),
+                            getPersistentTeamData(map));
+                }
+            });
 
     public static final String TYPE = "csdm";
     private static final List<Class<? extends MapCapability>> MAP_CAPABILITIES = List.of(GameEndTeleportCapability.class);
@@ -92,7 +95,27 @@ public class CSDeathMatchMap extends CSMap {
      * @param areaData    地图区域数据
      */
     public CSDeathMatchMap(ServerLevel serverLevel, String mapName, AreaData areaData) {
-        super(serverLevel, mapName, areaData, MAP_CAPABILITIES, TEAM_CAPABILITIES);
+        super(unoccupiedConstructionLevel(serverLevel, TYPE, mapName), mapName, areaData, MAP_CAPABILITIES, TEAM_CAPABILITIES);
+        applyDeathmatchTeamRules();
+    }
+
+    /** Creates an unpublished candidate within the caller's existing construction scope. */
+    public static CSDeathMatchMap createConfigured(ServerLevel serverLevel, String mapName,
+                                                   AreaData areaData, MapInitialConfiguration initialConfiguration) {
+        if (!MapConstructionScope.isConstructing()) {
+            throw new IllegalStateException("Configured deathmatch construction requires an active construction scope");
+        }
+        Objects.requireNonNull(serverLevel, "serverLevel");
+        Objects.requireNonNull(mapName, "mapName");
+        Objects.requireNonNull(areaData, "areaData");
+        Objects.requireNonNull(initialConfiguration, "initialConfiguration");
+        return new CSDeathMatchMap(serverLevel, mapName, areaData, initialConfiguration);
+    }
+
+    private CSDeathMatchMap(ServerLevel serverLevel, String mapName, AreaData areaData,
+                            MapInitialConfiguration initialConfiguration) {
+        super(unoccupiedConstructionLevel(serverLevel, TYPE, mapName), mapName, areaData, MAP_CAPABILITIES, TEAM_CAPABILITIES, TEAM_CAPABILITIES,
+                initialConfiguration);
         applyDeathmatchTeamRules();
     }
 
@@ -162,7 +185,7 @@ public class CSDeathMatchMap extends CSMap {
 
     @Override
     public MapTeams.JoinTeamResult join(String teamName, ServerPlayer player) {
-        String targetTeamName = deathmatchTeamNames().contains(teamName) ? teamName : selectDeathmatchTeamName(player.getUUID()).orElse(null);
+        String targetTeamName = teamName != null && deathmatchTeamNames().contains(teamName) ? teamName : selectDeathmatchTeamName(player.getUUID()).orElse(null);
         if (targetTeamName == null) {
             return MapTeams.JoinTeamResult.of(MapTeams.JoinTeamResult.Status.NO_AVAILABLE_TEAM);
         }
@@ -191,9 +214,17 @@ public class CSDeathMatchMap extends CSMap {
 
     @Override
     public boolean start() {
+        return start(() -> {}, () -> {});
+    }
+
+    /** A runtime test revalidates its exact actor/world after StartEvent, before spawning. */
+    public boolean start(Runnable ready, Runnable beforeDelivery) {
+        Objects.requireNonNull(ready);
+        Objects.requireNonNull(beforeDelivery);
         if (!super.start()) {
             return false;
         }
+        ready.run();
 
         MapTeams mapTeams = getMapTeams();
 
@@ -211,6 +242,7 @@ public class CSDeathMatchMap extends CSMap {
         mapTeams.startNewRound();
         mapTeams.resetLivingPlayers();
 
+        beforeDelivery.run();
         initializePlayers(mapTeams);
 
         return true;
@@ -256,12 +288,14 @@ public class CSDeathMatchMap extends CSMap {
 
     @Override
     public void reset() {
-        super.reset();
-        this.isError = false;
-        this.isStart = false;
-        this.currentMatchTime = 0;
-        this.getMapTeams().getJoinedPlayers().forEach(data -> data.getPlayer().ifPresent(this::resetPlayerClientData));
-        this.getMapTeams().reset();
+        runObservedReset(CSDeathMatchMap.class, () -> {
+            super.reset();
+            this.isError = false;
+            this.isStart = false;
+            this.currentMatchTime = 0;
+            this.getMapTeams().getJoinedPlayers().forEach(data -> data.getPlayer().ifPresent(this::resetPlayerClientData));
+            this.getMapTeams().reset();
+        });
     }
 
     public void resetAllPlayerData() {
@@ -565,11 +599,12 @@ public class CSDeathMatchMap extends CSMap {
      * 写入地图数据到数据管理器
      */
     public static void save(FPSMDataManager manager) {
-        FPSMCore.getInstance().getMapByClass(CSDeathMatchMap.class)
-                .forEach((map -> {
-                    map.saveConfig();
-                    manager.saveData(map, map.getMapName(), false);
-                }));
+        List<CSDeathMatchMap> maps = List.copyOf(FPSMCore.getInstance().getLegacyMapsByClass(CSDeathMatchMap.class));
+        for (CSDeathMatchMap map : maps) map.requireLegacyPersistence();
+        for (CSDeathMatchMap map : maps) {
+            map.saveConfig();
+            manager.saveData(map, map.getMapName(), false);
+        }
     }
 
     public boolean isTDM() {

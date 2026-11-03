@@ -33,6 +33,7 @@ import net.ptcrys.fpsmatch.compat.gun.GunCompatManager;
 import net.ptcrys.fpsmatch.compat.gun.GunTabTypeEnum;
 import net.ptcrys.fpsmatch.compat.impl.FPSMImpl;
 import net.ptcrys.fpsmatch.config.FPSMConfig;
+import net.ptcrys.fpsmatch.core.FPSMCore;
 import net.ptcrys.fpsmatch.core.capability.CapabilityMap;
 import net.ptcrys.fpsmatch.core.capability.map.MapCapability;
 import net.ptcrys.fpsmatch.core.capability.team.TeamCapability;
@@ -42,8 +43,10 @@ import net.ptcrys.fpsmatch.core.data.Setting;
 import net.ptcrys.fpsmatch.core.data.SpawnPointData;
 import net.ptcrys.fpsmatch.core.map.BaseRoundMap;
 import net.ptcrys.fpsmatch.core.map.DeathContext;
+import net.ptcrys.fpsmatch.core.map.MapInitialConfiguration;
 import net.ptcrys.fpsmatch.core.map.VoteObj;
 import net.ptcrys.fpsmatch.core.shop.FPSMShop;
+import net.ptcrys.fpsmatch.core.shop.runtime.RuntimeKitTemplates;
 import net.ptcrys.fpsmatch.core.team.MapTeams;
 import net.ptcrys.fpsmatch.core.team.ServerTeam;
 import net.ptcrys.fpsmatch.core.team.TeamData;
@@ -118,8 +121,7 @@ public abstract class CSMap extends BaseRoundMap<String, CSRoundResultReason> {
 
     /**
      * 加时结算守卫：由 CSGameMap 的加时流程置位，reset() 完成后复位。
-     * 防止 DISABLED 模式下 12-12 平分触发 handleVictory→reset→cleanupMap→
-     * handleOvertimeAndTeamSwitch→再次 12-12→startOvertimeSequence 的无限递归（StackOverflowError）。
+     * 防止普通回合清理在同一次加时转换中重复发起投票或结算；终局重置另走不推进回合的清理路径。
      */
     protected boolean overtimeTerminating = false;
 
@@ -129,6 +131,17 @@ public abstract class CSMap extends BaseRoundMap<String, CSRoundResultReason> {
     private final CSSpectatorRosterSync spectatorRosterSync = new CSSpectatorRosterSync();
 
     private record ShopStateSnapshot(boolean canOpenShop, int nextRoundMoney, int closeTime) {}
+
+    /** Evaluated before super can create capabilities or replace scoreboard teams. */
+    protected static ServerLevel unoccupiedConstructionLevel(ServerLevel level, String type, String name) {
+        FPSMCore core = FPSMCore.getInstance();
+        if (level == null || level.getServer() != core.getServer()) {
+            throw new net.ptcrys.fpsmatch.core.RuntimeMapLeaseException(
+                    net.ptcrys.fpsmatch.core.RuntimeMapLeaseException.Reason.INVALID_INPUT);
+        }
+        core.requireUnoccupiedMapName(type, name);
+        return level;
+    }
 
     public CSMap(ServerLevel serverLevel,
                  String mapName,
@@ -144,11 +157,25 @@ public abstract class CSMap extends BaseRoundMap<String, CSRoundResultReason> {
                  List<Class<? extends MapCapability>> capabilities,
                  List<Class<? extends TeamCapability>> ctCapabilities,
                  List<Class<? extends TeamCapability>> tCapabilities) {
+        this(serverLevel, mapName, areaData, capabilities, ctCapabilities, tCapabilities, null);
+    }
+
+    protected CSMap(ServerLevel serverLevel,
+                    String mapName,
+                    AreaData areaData,
+                    List<Class<? extends MapCapability>> capabilities,
+                    List<Class<? extends TeamCapability>> ctCapabilities,
+                    List<Class<? extends TeamCapability>> tCapabilities,
+                    MapInitialConfiguration initialConfiguration) {
         super(serverLevel, mapName, areaData, capabilities);
         this.setup();
         this.autoStart.set(true);
         this.autoStartTime.set(6000);
-        this.loadConfig();
+        if (initialConfiguration == null) {
+            this.loadConfig();
+        } else {
+            initialConfiguration.apply(settings());
+        }
         this.ctTeam = this.addTeam(TeamData.of("ct", getCTLimit(), ctCapabilities));
         this.ctTeam.setColor(CT_COLOR);
         this.ctTeam.getPlayerTeam().setColor(ChatFormatting.BLUE);
@@ -488,26 +515,29 @@ public abstract class CSMap extends BaseRoundMap<String, CSRoundResultReason> {
     }
 
     private void voteLogic() {
-        if (this.getVote() != null) {
-            long remainingBefore = this.voteObj.getRemainingTime();
+        VoteObj vote = this.getVote();
+        if (vote != null) {
+            long remainingBefore = vote.getRemainingTime();
             // 调用 tick 方法自动判断投票状态（会触发回调函数）
-            boolean voteEnded = this.voteObj.tick();
+            boolean voteEnded = vote.tick();
+            // A callback may reset the match or install a different vote.
+            if (this.getVote() != vote) return;
 
             if (!voteEnded) {
                 // 投票仍在进行中，显示剩余时间
                 this.sendAllPlayerMessage(
-                        Component.translatable("blockoffensive.map.vote.timer", this.voteObj.getRemainingTime())
+                        Component.translatable("blockoffensive.map.vote.timer", vote.getRemainingTime())
                                 .withStyle(ChatFormatting.DARK_AQUA),
                         true);
                 // 每秒同步一次投票 HUD 状态
-                if (this.voteObj.getRemainingTime() != remainingBefore) {
-                    this.broadcastVoteSync(this.voteObj, 0);
+                if (vote.getRemainingTime() != remainingBefore) {
+                    this.broadcastVoteSync(vote, 0);
                 }
             } else {
                 // 投票已结束，推送最终结果 + 反馈文本，随后清理
-                int result = this.voteObj.getStatus() == VoteObj.VoteStatus.SUCCESS ? 1 : 2;
-                this.broadcastVoteSync(this.voteObj, result);
-                Component subject = Component.translatable("blockoffensive.cs." + this.voteObj.getVoteTitle());
+                int result = vote.getStatus() == VoteObj.VoteStatus.SUCCESS ? 1 : 2;
+                this.broadcastVoteSync(vote, result);
+                Component subject = Component.translatable("blockoffensive.cs." + vote.getVoteTitle());
                 this.sendVoteMessage(false, Component.translatable(
                         result == 1 ? "blockoffensive.map.vote.success" : "blockoffensive.map.vote.fail", subject)
                         .withStyle(result == 1 ? ChatFormatting.GREEN : ChatFormatting.RED));
@@ -689,23 +719,69 @@ public abstract class CSMap extends BaseRoundMap<String, CSRoundResultReason> {
 
     public void giveAllPlayersKits(Function<DropType, Boolean> checker) {
         CapabilityMap.getTeamCapability(this, StartKitsCapability.class)
-                .forEach((team, opt) -> opt.ifPresent(cap -> team.getPlayersData().forEach(playerData -> playerData.getPlayer().ifPresent(player -> {
-                    ArrayList<ItemStack> items = cap.getTeamKits();
-                    player.getInventory().clearContent();
-                    for (ItemStack item : items) {
-                        ItemStack copy = item.copy();
-                        DropType type = DropType.getItemDropType(copy);
-                        if (!checker.apply(type)) {
-                            continue;
+                .forEach((team, opt) -> opt.ifPresent(cap -> {
+                    Optional<RuntimeKitTemplates> runtimeKits = cap.runtimeKits();
+                    team.getPlayersData().forEach(playerData -> playerData.getPlayer().ifPresent(player -> {
+                        if (runtimeKits.isPresent()) {
+                            giveRuntimePlayerKits(player, runtimeKits.get(), checker);
+                            return;
                         }
-                        if (copy.getItem() instanceof ArmorItem armorItem) {
-                            player.setItemSlot(armorItem.getEquipmentSlot(), copy);
-                        } else {
-                            player.getInventory().add(FPSMUtil.fixGunItem(copy));
+                        ArrayList<ItemStack> items = cap.getTeamKits();
+                        player.getInventory().clearContent();
+                        for (ItemStack item : items) {
+                            ItemStack copy = item.copy();
+                            DropType type = DropType.getItemDropType(copy);
+                            if (!checker.apply(type)) {
+                                continue;
+                            }
+                            if (copy.getItem() instanceof ArmorItem armorItem) {
+                                player.setItemSlot(armorItem.getEquipmentSlot(), copy);
+                            } else {
+                                player.getInventory().add(FPSMUtil.fixGunItem(copy));
+                            }
                         }
+                        FPSMUtil.sortPlayerInventory(player);
+                    }));
+                }));
+    }
+
+    private void giveRuntimePlayerKits(ServerPlayer player, RuntimeKitTemplates kits,
+                                       Function<DropType, Boolean> checker) {
+        kits.requireAvailable();
+        player.getInventory().clearContent();
+        for (int index = 0, count = kits.templates().size(); index < count; index++) {
+            if (kits.isEmpty(index)) continue;
+            ItemStack delivery = kits.createDelivery(index);
+            boolean transferred = false;
+            Throwable failure = null;
+            try {
+                DropType type = DropType.getItemDropType(delivery);
+                if (!checker.apply(type)) continue;
+                if (delivery.getItem() instanceof ArmorItem armorItem) {
+                    var slot = armorItem.getEquipmentSlot();
+                    // The external call may retain the stack even when it throws.
+                    transferred = true;
+                    player.setItemSlot(slot, delivery);
+                } else {
+                    var inventory = player.getInventory();
+                    transferred = true;
+                    inventory.add(delivery);
+                }
+            } catch (RuntimeException | Error thrown) {
+                failure = thrown;
+                throw thrown;
+            } finally {
+                if (!transferred) {
+                    try {
+                        delivery.invalidateCaps();
+                    } catch (RuntimeException | Error cleanupFailure) {
+                        if (failure == null) throw cleanupFailure;
+                        if (failure != cleanupFailure) failure.addSuppressed(cleanupFailure);
                     }
-                    FPSMUtil.sortPlayerInventory(player);
-                }))));
+                }
+            }
+        }
+        FPSMUtil.sortPlayerInventory(player);
     }
 
     public abstract void givePlayerKits(ServerPlayer player);
@@ -883,18 +959,28 @@ public abstract class CSMap extends BaseRoundMap<String, CSRoundResultReason> {
 
     @Override
     public void reset() {
-        super.reset();
-        spectatorRosterSync.reset();
-        this.cleanupMap();
-        this.getMapTeams().getJoinedPlayersWithSpec().forEach((uuid -> this.getPlayerByUUID(uuid).ifPresent(player -> {
-            this.getServerLevel().getServer().getScoreboard().removePlayerFromTeam(player.getScoreboardName());
-            player.getInventory().clearContent();
-            player.removeAllEffects();
-        })));
-        this.teleportPlayerToMatchEndPoint();
-        this.sendPacketToAllPlayer(new FPSMatchStatsResetS2CPacket());
-        // 加时结算流程完成：允许未来新比赛再次触发加时判定
-        this.overtimeTerminating = false;
+        this.voteObj = null;
+        try {
+            super.reset();
+            spectatorRosterSync.reset();
+            this.cleanupMapForReset();
+            this.getMapTeams().getJoinedPlayersWithSpec().forEach((uuid -> this.getPlayerByUUID(uuid).ifPresent(player -> {
+                this.getServerLevel().getServer().getScoreboard().removePlayerFromTeam(player.getScoreboardName());
+                player.getInventory().clearContent();
+                player.removeAllEffects();
+            })));
+            this.teleportPlayerToMatchEndPoint();
+            this.sendPacketToAllPlayer(new FPSMatchStatsResetS2CPacket());
+            // 加时结算流程完成：允许未来新比赛再次触发加时判定
+            this.overtimeTerminating = false;
+        } finally {
+            // Reset listeners must not leave callbacks attached to an ended match.
+            this.voteObj = null;
+        }
+    }
+
+    protected boolean cleanupMapForReset() {
+        return cleanupMap();
     }
 
     @Override

@@ -4,6 +4,14 @@ import net.ptcrys.blockoffensive.command.CSCommand;
 import net.ptcrys.blockoffensive.compat.BOImpl;
 import net.ptcrys.blockoffensive.compat.CSGrenadeCompat;
 import net.ptcrys.blockoffensive.compat.PhysicsModCompat;
+import net.ptcrys.blockoffensive.editor.document.BoItemValues;
+import net.ptcrys.blockoffensive.editor.document.BoMapValues;
+import net.ptcrys.blockoffensive.editor.host.v1201.runtime.BoCsRuntimeFactory;
+import net.ptcrys.blockoffensive.editor.host.v1201.runtime.BoCsSavedRuntimeAdapter;
+import net.ptcrys.blockoffensive.editor.host.v1201.runtime.BoCsTestDriver;
+import net.ptcrys.blockoffensive.editor.host.v1201.runtime.BoDmRuntimeFactory;
+import net.ptcrys.blockoffensive.editor.host.v1201.runtime.BoDmSavedRuntimeAdapter;
+import net.ptcrys.blockoffensive.editor.host.v1201.runtime.BoDmTestDriver;
 import net.ptcrys.blockoffensive.entity.BOEntityRegister;
 import net.ptcrys.blockoffensive.intro.IntroSoundEvents;
 import net.ptcrys.blockoffensive.item.BOItemRegister;
@@ -18,6 +26,9 @@ import net.ptcrys.fpsmatch.common.packet.register.NetworkPacketRegister;
 import net.ptcrys.fpsmatch.common.sound.FPSMSoundRegister;
 import net.ptcrys.fpsmatch.compat.gun.GunTabTypeEnum;
 import net.ptcrys.fpsmatch.compat.impl.FPSMImpl;
+import net.ptcrys.fpsmatch.editor.common.domain.host.v1201.item.BasicNativeItems;
+import net.ptcrys.fpsmatch.editor.common.host.forge.EditorRegistrationEvent;
+import net.ptcrys.fpsmatch.editor.common.host.minecraft.v1201.item.NativeItemFactories;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -42,6 +53,7 @@ public class BlockOffensive {
     private static final NetworkPacketRegister PACKET_REGISTER = new NetworkPacketRegister(
             ResourceLocation.tryBuild(MODID, "main"), BOPacketRegistration.PROTOCOL_VERSION);
     public static final SimpleChannel INSTANCE = PACKET_REGISTER.getChannel();
+    private final String editorBuildVersion;
 
     @SuppressWarnings("removal")
     public BlockOffensive() {
@@ -50,6 +62,8 @@ public class BlockOffensive {
 
     public BlockOffensive(FMLJavaModLoadingContext context) {
         IEventBus modEventBus = context.getModEventBus();
+        editorBuildVersion = context.getContainer().getModInfo().getVersion().toString();
+        modEventBus.addListener(this::registerEditor);
         modEventBus.addListener(this::commonSetup);
         // InterModEnqueueEvent 是 MOD 生命周期事件，只会在 mod 事件总线上触发，
         // 必须通过 modEventBus.addListener 注册，而不是挂到游戏总线 MinecraftForge.EVENT_BUS。
@@ -62,6 +76,19 @@ public class BlockOffensive {
         IntroSoundEvents.SOUND_EVENTS.register(modEventBus);
         context.registerConfig(ModConfig.Type.CLIENT, BOConfig.clientSpec);
         context.registerConfig(ModConfig.Type.COMMON, BOConfig.commonSpec);
+    }
+
+    private void registerEditor(EditorRegistrationEvent event) {
+        BoMapValues.register(event.registry(), editorBuildVersion);
+        BoItemValues.register(event.registry(), editorBuildVersion);
+        NativeItemFactories.register(event.registry(), BoItemValues.ITEM,
+                BoItemValues.MODULE, BasicNativeItems.factory());
+        BoDmSavedRuntimeAdapter.register(event.registry());
+        BoDmRuntimeFactory.register(event.registry());
+        BoDmTestDriver.register(event.registry());
+        BoCsSavedRuntimeAdapter.register(event.registry());
+        BoCsRuntimeFactory.register(event.registry());
+        BoCsTestDriver.register(event.registry());
     }
 
     @SubscribeEvent

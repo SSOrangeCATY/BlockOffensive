@@ -123,6 +123,26 @@ public final class CSHudSafeAreaLayouts {
         }
     }
 
+    /** Unscaled measurements of the exact text captured for the current frame. */
+    public record CsdmTextMetrics(int lineHeight, int timeWidth, int statusWidth, boolean statusVisible) {
+
+        public CsdmTextMetrics {
+            if (lineHeight <= 0 || timeWidth < 0 || statusWidth < 0) {
+                throw new IllegalArgumentException("invalid deathmatch text dimensions");
+            }
+        }
+    }
+
+    public record CsdmTextLineLayout(ScreenRect bounds, float scale) {
+
+        public CsdmTextLineLayout {
+            Objects.requireNonNull(bounds, "bounds");
+            if (!Float.isFinite(scale) || scale <= 0) {
+                throw new IllegalArgumentException("text scale must be positive");
+            }
+        }
+    }
+
     public record CsdmScoreboardLayout(
                                        ScreenRect bounds,
                                        float scale,
@@ -131,12 +151,16 @@ public final class CSHudSafeAreaLayouts {
                                        int timeBarHeight,
                                        int scoreBgHeight,
                                        int timeAreaWidth,
-                                       AvatarStrip avatars)
+                                       AvatarStrip avatars,
+                                       CsdmTextLineLayout timeText,
+                                       Optional<CsdmTextLineLayout> statusText)
             implements ScoreboardLayout {
 
         public CsdmScoreboardLayout {
             Objects.requireNonNull(bounds, "bounds");
             Objects.requireNonNull(avatars, "avatars");
+            Objects.requireNonNull(timeText, "timeText");
+            Objects.requireNonNull(statusText, "statusText");
         }
     }
 
@@ -288,6 +312,29 @@ public final class CSHudSafeAreaLayouts {
                                        int combatHeight,
                                        boolean expandedInfo,
                                        boolean demolitionProgressVisible) {
+        return geometry(gameType, screenWidth, screenHeight, leftPlayers, rightPlayers, spectator,
+                bombVisible, voteVisible, moneyWidth, moneyHeight, combatLeftExtent,
+                combatRightExtent, combatHeight, expandedInfo, demolitionProgressVisible,
+                new CsdmTextMetrics(9, 32, 0, false));
+    }
+
+    public static HudGeometry geometry(
+                                       GameType gameType,
+                                       int screenWidth,
+                                       int screenHeight,
+                                       int leftPlayers,
+                                       int rightPlayers,
+                                       boolean spectator,
+                                       boolean bombVisible,
+                                       boolean voteVisible,
+                                       int moneyWidth,
+                                       int moneyHeight,
+                                       int combatLeftExtent,
+                                       int combatRightExtent,
+                                       int combatHeight,
+                                       boolean expandedInfo,
+                                       boolean demolitionProgressVisible,
+                                       CsdmTextMetrics csdmTextMetrics) {
         Objects.requireNonNull(gameType, "gameType");
         requirePositive(screenWidth, screenHeight);
         requireNonNegative(leftPlayers, "leftPlayers");
@@ -297,7 +344,7 @@ public final class CSHudSafeAreaLayouts {
             throw new IllegalArgumentException("invalid combat HUD extents");
         }
 
-        ScoreboardLayout scoreboardLayout = gameType == GameType.CS ? csScoreboard(screenWidth, screenHeight, leftPlayers, rightPlayers, expandedInfo) : csdmScoreboard(screenWidth, screenHeight, leftPlayers + rightPlayers);
+        ScoreboardLayout scoreboardLayout = gameType == GameType.CS ? csScoreboard(screenWidth, screenHeight, leftPlayers, rightPlayers, expandedInfo) : csdmScoreboard(screenWidth, screenHeight, leftPlayers + rightPlayers, csdmTextMetrics);
         ScreenRect scoreboard = scoreboardLayout.bounds();
         TopStatusStack topStatus = topStatusStack(
                 screenWidth,
@@ -437,22 +484,41 @@ public final class CSHudSafeAreaLayouts {
                 expandedInfo);
     }
 
+    /** Legacy geometry-only caller; live rendering must supply the captured font measurements. */
     public static CsdmScoreboardLayout csdmScoreboard(int screenWidth, int screenHeight, int players) {
+        return csdmScoreboard(screenWidth, screenHeight, players, new CsdmTextMetrics(9, 32, 0, false));
+    }
+
+    public static CsdmScoreboardLayout csdmScoreboard(
+                                                      int screenWidth,
+                                                      int screenHeight,
+                                                      int players,
+                                                      CsdmTextMetrics textMetrics) {
         requirePositive(screenWidth, screenHeight);
         requireNonNegative(players, "players");
+        Objects.requireNonNull(textMetrics, "textMetrics");
         int count = Math.min(MAX_SCOREBOARD_PLAYERS, players);
         float scale = baseScale(screenWidth, screenHeight);
         int centerX = screenWidth / 2;
         int startY = Math.max(1, px(2, scale));
-        // The second row communicates the local deathmatch standing or respawn protection.
-        int timeBarHeight = px(23, scale);
-        int scoreBgHeight = px(8, scale);
-        int timeAreaWidth = px(20, scale);
-        int avatarGap = px(16, scale);
         int available = Math.max(1, screenWidth - VIEWPORT_MARGIN * 2);
+        int textPadding = px(2, scale);
+        int rowGap = px(2, scale);
+        CsdmTextLineLayout timeText = csdmTextLine(centerX, startY + textPadding,
+                textMetrics.timeWidth(), textMetrics.lineHeight(), scale * 1.2f,
+                Math.max(1, available - textPadding * 2));
+        int timeBarHeight = timeText.bounds().height() + textPadding * 2;
+        Optional<CsdmTextLineLayout> statusText = textMetrics.statusVisible() ? Optional.of(csdmTextLine(centerX, startY + timeBarHeight + rowGap,
+                textMetrics.statusWidth(), textMetrics.lineHeight(),
+                Math.max(0.65f, scale * 0.72f), available)) : Optional.empty();
+        int scoreBgHeight = px(8, scale);
+        int timeAreaWidth = Math.max(px(20, scale),
+                Math.max(centerX - timeText.bounds().x(), timeText.bounds().right() - centerX) + textPadding);
+        int avatarGap = px(16, scale);
         int avatarSize = fittedAvatarSize(px(24, scale), avatarGap, count, available);
         int totalWidth = stripWidth(avatarSize, avatarGap, count);
-        int rowY = startY + timeBarHeight + px(2, scale);
+        int textBottom = statusText.map(line -> line.bounds().bottom()).orElse(startY + timeBarHeight);
+        int rowY = textBottom + rowGap;
         AvatarStrip avatars = new AvatarStrip(
                 centerX - totalWidth / 2,
                 rowY,
@@ -465,8 +531,12 @@ public final class CSHudSafeAreaLayouts {
                 avatars.bounds().map(ScreenRect::x).orElse(centerX - timeAreaWidth));
         int right = Math.max(centerX + timeAreaWidth,
                 avatars.bounds().map(ScreenRect::right).orElse(centerX + timeAreaWidth));
-        int bottom = Math.max(startY + timeBarHeight,
-                avatars.bounds().map(ScreenRect::bottom).orElse(startY + timeBarHeight));
+        if (statusText.isPresent()) {
+            left = Math.min(left, statusText.get().bounds().x());
+            right = Math.max(right, statusText.get().bounds().right());
+        }
+        int bottom = Math.max(textBottom,
+                avatars.bounds().map(ScreenRect::bottom).orElse(textBottom));
         ScreenRect bounds = new ScreenRect(left, startY, right - left, bottom - startY);
         return new CsdmScoreboardLayout(
                 bounds,
@@ -476,7 +546,24 @@ public final class CSHudSafeAreaLayouts {
                 timeBarHeight,
                 scoreBgHeight,
                 timeAreaWidth,
-                avatars);
+                avatars,
+                timeText,
+                statusText);
+    }
+
+    private static CsdmTextLineLayout csdmTextLine(
+                                                   int centerX,
+                                                   int y,
+                                                   int width,
+                                                   int lineHeight,
+                                                   float preferredScale,
+                                                   int availableWidth) {
+        float scale = Math.min(preferredScale, availableWidth / (float) Math.max(1, width));
+        float halfWidth = width * scale / 2.0f;
+        int left = (int) Math.floor(centerX - halfWidth);
+        int right = (int) Math.ceil(centerX + halfWidth);
+        int height = Math.max(1, (int) Math.ceil(lineHeight * scale));
+        return new CsdmTextLineLayout(new ScreenRect(left, y, Math.max(1, right - left), height), scale);
     }
 
     /** Compatibility overload used by older fixed-area integrations. */

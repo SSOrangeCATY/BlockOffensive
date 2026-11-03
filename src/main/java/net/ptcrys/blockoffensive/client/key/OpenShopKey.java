@@ -14,7 +14,6 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
@@ -22,7 +21,6 @@ import org.lwjgl.glfw.GLFW;
 import static net.ptcrys.fpsmatch.compat.gun.GunCompatManager.isInGame;
 
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(value = Dist.CLIENT)
 public class OpenShopKey {
 
     public static final KeyMapping OPEN_SHOP_KEY = new KeyMapping("key.blockoffensive.open.shop.desc",

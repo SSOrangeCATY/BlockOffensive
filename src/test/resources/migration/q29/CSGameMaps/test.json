@@ -1,0 +1,801 @@
+{
+  "version": 1,
+  "data": {
+    "serverLevel": "minecraft:overworld",
+    "capabilities": {
+      "GameEndTeleportCapability": {
+        "Dimension": "minecraft:overworld",
+        "Position": [
+          55.0,
+          -61.0,
+          127.0
+        ],
+        "Yaw": 0.0,
+        "Pitch": 0.0
+      },
+      "DemolitionModeCapability": {
+        "bombAreas": [
+          {
+            "Position1": [
+              51,
+              -57,
+              111
+            ],
+            "Position2": [
+              47,
+              -61,
+              107
+            ]
+          }
+        ],
+        "blastTeam": "cs_test_t"
+      }
+    },
+    "teams": {
+      "ct": {
+        "capabilities": {
+          "ColoredPlayerCapability": "",
+          "StartKitsCapability": [
+            {
+              "id": "tacz:modern_kinetic_gun",
+              "Count": 1,
+              "tag": {
+                "DummyAmmo": 999,
+                "HasBulletInBarrel": 1,
+                "GunId": "gz:military_ak74",
+                "MaxDummyAmmo": 999,
+                "GunFireMode": "AUTO",
+                "GunCurrentAmmoCount": 30
+              }
+            },
+            {
+              "id": "lrtactical:melee",
+              "Count": 1,
+              "tag": {
+                "Damage": 0,
+                "MeleeWeaponId": "lrtactical:karambit"
+              }
+            },
+            {
+              "id": "blockoffensive:bomb_disposal_kit",
+              "Count": 1
+            },
+            {
+              "id": "csgrenades:molotov",
+              "Count": 1
+            }
+          ],
+          "SpawnPointCapability": [
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                36.0,
+                -59.0,
+                104.0
+              ],
+              "Yaw": 15.567181,
+              "Pitch": -168.6498
+            },
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                37.0,
+                -59.0,
+                107.0
+              ],
+              "Yaw": 3.1377144,
+              "Pitch": 9.310913
+            },
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                33.0,
+                -59.0,
+                107.0
+              ],
+              "Yaw": -11.338967,
+              "Pitch": 78.91556
+            },
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                45.0,
+                -59.0,
+                109.0
+              ],
+              "Yaw": 5.4774,
+              "Pitch": 103.31868
+            },
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                46.0,
+                -59.0,
+                113.0
+              ],
+              "Yaw": 5.4774,
+              "Pitch": 103.31868
+            },
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                43.0,
+                -59.0,
+                105.0
+              ],
+              "Yaw": 11.619018,
+              "Pitch": 127.885445
+            }
+          ],
+          "TeamSwitchRestrictionCapability": "",
+          "CompensationCapability": "",
+          "ShopCapability": {
+            "mapName": "test",
+            "defaultMoney": 800,
+            "shopData": {
+              "EQUIPMENT": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "tacz:modern_kinetic_gun",
+                    "Count": 1,
+                    "tag": {
+                      "DummyAmmo": 940,
+                      "HasBulletInBarrel": 1,
+                      "GunId": "gz:military_ak74",
+                      "MaxDummyAmmo": 940,
+                      "GunFireMode": "AUTO",
+                      "GunCurrentAmmoCount": 30
+                    }
+                  },
+                  "defaultCost": 10000
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": 0,
+                  "listenerModule": [
+                    "changeItem_minecraft_apple"
+                  ],
+                  "ItemStack": {
+                    "id": "minecraft:golden_apple",
+                    "Count": 1
+                  },
+                  "defaultCost": 3000
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": 0,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:diamond",
+                    "Count": 1
+                  },
+                  "defaultCost": 10
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": 3,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:diamond",
+                    "Count": 1
+                  },
+                  "defaultCost": 50
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": 3,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:iron_helmet",
+                    "Count": 1,
+                    "tag": {
+                      "Damage": 0
+                    }
+                  },
+                  "defaultCost": 100
+                }
+              ],
+              "PISTOL": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": 1,
+                  "listenerModule": [
+                    "returnGoods"
+                  ],
+                  "ItemStack": {
+                    "id": "tacz:modern_kinetic_gun",
+                    "Count": 1,
+                    "tag": {
+                      "DummyAmmo": 1000,
+                      "HasBulletInBarrel": 1,
+                      "GunId": "tacz:deagle",
+                      "MaxDummyAmmo": 1000,
+                      "GunFireMode": "SEMI",
+                      "GunCurrentAmmoCount": 7
+                    }
+                  },
+                  "defaultCost": 50
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": 1,
+                  "listenerModule": [
+                    "returnGoods"
+                  ],
+                  "ItemStack": {
+                    "id": "tacz:modern_kinetic_gun",
+                    "Count": 1,
+                    "tag": {
+                      "HasBulletInBarrel": 1,
+                      "GunFireMode": "AUTO",
+                      "GunId": "tacz:cz75",
+                      "GunCurrentAmmoCount": 16
+                    }
+                  },
+                  "defaultCost": 25
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": 1,
+                  "listenerModule": [
+                    "returnGoods"
+                  ],
+                  "ItemStack": {
+                    "id": "tacz:modern_kinetic_gun",
+                    "Count": 1,
+                    "tag": {
+                      "HasBulletInBarrel": 1,
+                      "GunFireMode": "SEMI",
+                      "GunId": "tacz:glock_17",
+                      "GunCurrentAmmoCount": 17
+                    }
+                  },
+                  "defaultCost": 30
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "MID_RANK": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "RIFLE": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "tacz:modern_kinetic_gun",
+                    "Count": 1,
+                    "tag": {
+                      "HasBulletInBarrel": 1,
+                      "GunFireMode": "AUTO",
+                      "GunId": "gz:military_ak74",
+                      "GunCurrentAmmoCount": 30
+                    }
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": 2,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "tacz:modern_kinetic_gun",
+                    "Count": 1,
+                    "tag": {
+                      "DummyAmmo": 1000,
+                      "HasBulletInBarrel": 1,
+                      "GunId": "tacz:ai_awp",
+                      "MaxDummyAmmo": 1000,
+                      "GunFireMode": "SEMI",
+                      "GunCurrentAmmoCount": 5
+                    }
+                  },
+                  "defaultCost": 100
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "THROWABLE": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 2,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "fpsmatch:flash_bomb",
+                    "Count": 1
+                  },
+                  "defaultCost": 100
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:jungle_log",
+                    "Count": 1
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ]
+            }
+          },
+          "PauseCapability": ""
+        }
+      },
+      "t": {
+        "capabilities": {
+          "ColoredPlayerCapability": "",
+          "StartKitsCapability": [
+            {
+              "id": "lrtactical:melee",
+              "Count": 1,
+              "tag": {
+                "Damage": 0,
+                "MeleeWeaponId": "lrtactical:karambit"
+              }
+            }
+          ],
+          "SpawnPointCapability": [
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                50.0,
+                -59.0,
+                109.0
+              ],
+              "Yaw": 13.519998,
+              "Pitch": -88.37131
+            },
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                40.0,
+                -59.0,
+                110.0
+              ],
+              "Yaw": 11.619018,
+              "Pitch": 127.885445
+            },
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                38.0,
+                -59.0,
+                103.0
+              ],
+              "Yaw": 14.982274,
+              "Pitch": 109.46059
+            }
+          ],
+          "TeamSwitchRestrictionCapability": "",
+          "CompensationCapability": "",
+          "ShopCapability": {
+            "mapName": "test",
+            "defaultMoney": 800,
+            "shopData": {
+              "EQUIPMENT": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "PISTOL": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "MID_RANK": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "RIFLE": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ],
+              "THROWABLE": [
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                },
+                {
+                  "maxBuyCount": 1,
+                  "groupId": -1,
+                  "listenerModule": [],
+                  "ItemStack": {
+                    "id": "minecraft:air",
+                    "Count": 0
+                  },
+                  "defaultCost": 0
+                }
+              ]
+            }
+          },
+          "PauseCapability": ""
+        }
+      },
+      "spectator": {
+        "capabilities": {
+          "SpawnPointCapability": [
+            {
+              "Dimension": "minecraft:overworld",
+              "Position": [
+                45.0,
+                -57.0,
+                109.0
+              ],
+              "Yaw": 0.0,
+              "Pitch": 0.0
+            }
+          ]
+        }
+      }
+    },
+    "mapName": "test",
+    "mapArea": {
+      "Position1": [
+        25,
+        -54,
+        100
+      ],
+      "Position2": [
+        65,
+        -61,
+        118
+      ]
+    }
+  }
+}

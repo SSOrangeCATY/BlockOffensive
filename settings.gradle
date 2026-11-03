@@ -41,4 +41,3 @@ includeBuild('FPSMatch') {
         substitute module('net.ptcrys:fpsmatch') using project(':')
     }
 }
-

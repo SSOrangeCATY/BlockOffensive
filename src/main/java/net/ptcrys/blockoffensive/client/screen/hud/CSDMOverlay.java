@@ -27,16 +27,47 @@ public class CSDMOverlay {
 
     private final Minecraft minecraft = Minecraft.getInstance();
 
-    public void render(GuiGraphics guiGraphics, int screenWidth, int screenHeight) {
-        int players = RenderUtil.getTeamsPlayerInfo().values().stream().mapToInt(List::size).sum();
-        render(guiGraphics, CSHudSafeAreaLayouts.csdmScoreboard(screenWidth, screenHeight, players));
+    /** Text and font measurements shared by layout and rendering for one frame. */
+    public record FrameText(
+                            Component timeText,
+                            int timeColor,
+                            Optional<Component> statusText,
+                            int statusColor,
+                            CSHudSafeAreaLayouts.CsdmTextMetrics metrics) {
+
+        public FrameText {
+            Objects.requireNonNull(timeText, "timeText");
+            Objects.requireNonNull(statusText, "statusText");
+            Objects.requireNonNull(metrics, "metrics");
+        }
     }
 
-    public void render(GuiGraphics guiGraphics, CSHudSafeAreaLayouts.CsdmScoreboardLayout layout) {
+    public FrameText captureFrameText() {
+        Font font = minecraft.font;
+        Component time = getRoundTimeString();
+        int timeColor = textRoundTimeColor;
+        Component protection = respawnProtectionText();
+        Component status = protection != null ? protection : standingText();
+        return new FrameText(time, timeColor, Optional.ofNullable(status),
+                protection != null ? 0xFF8EE6A1 : 0xFFE7EDF2,
+                new CSHudSafeAreaLayouts.CsdmTextMetrics(font.lineHeight, font.width(time),
+                        status != null ? font.width(status) : 0, status != null));
+    }
+
+    public void render(GuiGraphics guiGraphics, int screenWidth, int screenHeight) {
+        int players = RenderUtil.getTeamsPlayerInfo().values().stream().mapToInt(List::size).sum();
+        FrameText text = captureFrameText();
+        render(guiGraphics, CSHudSafeAreaLayouts.csdmScoreboard(screenWidth, screenHeight, players, text.metrics()), text);
+    }
+
+    public void render(
+                       GuiGraphics guiGraphics,
+                       CSHudSafeAreaLayouts.CsdmScoreboardLayout layout,
+                       FrameText text) {
         Font font = minecraft.font;
         if (minecraft.player == null) return;
 
-        renderTimeCounter(guiGraphics, font, layout);
+        renderTimeCounter(guiGraphics, font, layout, text);
 
         renderPlayerAvatars(guiGraphics, font, layout);
     }
@@ -44,67 +75,57 @@ public class CSDMOverlay {
     private void renderTimeCounter(
                                    GuiGraphics guiGraphics,
                                    Font font,
-                                   CSHudSafeAreaLayouts.CsdmScoreboardLayout layout) {
+                                   CSHudSafeAreaLayouts.CsdmScoreboardLayout layout,
+                                   FrameText text) {
         int centerX = layout.centerX();
         int startY = layout.startY();
         int timeBarHeight = layout.timeBarHeight();
-        float scaleFactor = layout.scale();
         int timeAreaWidth = layout.timeAreaWidth();
         guiGraphics.fillGradient(centerX - timeAreaWidth, startY, centerX + timeAreaWidth, startY + timeBarHeight, -1072689136, -804253680);
 
-        // 渲染时间
-        Component roundTime = getRoundTimeString();
-        float timeScale = scaleFactor * 1.2f;
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(centerX, startY + (float) timeBarHeight / 2, 0);
-        guiGraphics.pose().scale(timeScale, timeScale, 1.0f);
-        guiGraphics.drawString(font, roundTime,
-                -font.width(roundTime) / 2,
-                -4,
-                textRoundTimeColor,
-                false);
-        guiGraphics.pose().popPose();
-
-        renderMatchStatus(guiGraphics, font, layout);
+        renderTextLine(guiGraphics, font, layout.timeText(), centerX, text.timeText(),
+                text.metrics().timeWidth(), text.timeColor());
+        if (text.statusText().isPresent() && layout.statusText().isPresent()) {
+            renderTextLine(guiGraphics, font, layout.statusText().get(), centerX, text.statusText().get(),
+                    text.metrics().statusWidth(), text.statusColor());
+        }
     }
 
-    private void renderMatchStatus(
-                                   GuiGraphics guiGraphics,
-                                   Font font,
-                                   CSHudSafeAreaLayouts.CsdmScoreboardLayout layout) {
-        LocalPlayer local = minecraft.player;
-        if (local == null) return;
-
-        Component status = respawnProtectionText();
-        if (status == null) {
-            List<PlayerInfo> ranked = rankedPlayers();
-            int selfIndex = -1;
-            int leaderScore = 0;
-            int ownScore = 0;
-            for (int i = 0; i < ranked.size(); i++) {
-                PlayerInfo player = ranked.get(i);
-                int score = getPlayerScore(player);
-                if (i == 0) leaderScore = score;
-                if (player.getProfile().getId().equals(local.getUUID())) {
-                    selfIndex = i;
-                    ownScore = score;
-                }
-            }
-            if (selfIndex < 0) return;
-            int deficit = Math.max(0, leaderScore - ownScore);
-            status = Component.translatable("blockoffensive.hud.csdm.standing",
-                    selfIndex + 1, ownScore, deficit);
-        }
-
-        float scale = Math.max(0.65F, layout.scale() * 0.72F);
-        int x = layout.centerX();
-        int y = layout.startY() + layout.timeBarHeight() - font.lineHeight - 1;
+    private void renderTextLine(
+                                GuiGraphics guiGraphics,
+                                Font font,
+                                CSHudSafeAreaLayouts.CsdmTextLineLayout line,
+                                int centerX,
+                                Component text,
+                                int measuredWidth,
+                                int textColor) {
         guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x, y, 0);
-        guiGraphics.pose().scale(scale, scale, 1.0F);
-        guiGraphics.drawString(font, status, -font.width(status) / 2, 0,
-                respawnProtectionText() != null ? 0xFF8EE6A1 : 0xFFE7EDF2, false);
+        guiGraphics.pose().translate(centerX - measuredWidth * line.scale() / 2.0f, line.bounds().y(), 0);
+        guiGraphics.pose().scale(line.scale(), line.scale(), 1.0f);
+        guiGraphics.drawString(font, text, 0, 0, textColor, false);
         guiGraphics.pose().popPose();
+    }
+
+    private Component standingText() {
+        LocalPlayer local = minecraft.player;
+        if (local == null) return null;
+        List<PlayerInfo> ranked = rankedPlayers();
+        int selfIndex = -1;
+        int leaderScore = 0;
+        int ownScore = 0;
+        for (int i = 0; i < ranked.size(); i++) {
+            PlayerInfo player = ranked.get(i);
+            int score = getPlayerScore(player);
+            if (i == 0) leaderScore = score;
+            if (player.getProfile().getId().equals(local.getUUID())) {
+                selfIndex = i;
+                ownScore = score;
+            }
+        }
+        if (selfIndex < 0) return null;
+        int deficit = Math.max(0, leaderScore - ownScore);
+        return Component.translatable("blockoffensive.hud.csdm.standing",
+                selfIndex + 1, ownScore, deficit);
     }
 
     private Component respawnProtectionText() {

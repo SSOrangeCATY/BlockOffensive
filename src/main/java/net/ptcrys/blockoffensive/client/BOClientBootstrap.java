@@ -21,6 +21,7 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -38,7 +39,7 @@ public class BOClientBootstrap {
 
     @SubscribeEvent
     public static void onClientSetup(RegisterKeyMappingsEvent event) {
-        // 注册键位
+        // Initialize key classes here, after parallel mod construction.
         event.register(OpenShopKey.OPEN_SHOP_KEY);
         event.register(DismantleBombKey.DISMANTLE_BOMB_KEY);
         event.register(SwitchSpectatorKey.KEY_SPECTATE_NEXT);
@@ -50,6 +51,13 @@ public class BOClientBootstrap {
         event.register(MvpMusicKey.KEY_MVP_MUSIC);
         SpecKeyHandler.registerSwitchKey(SwitchSpectatorKey.KEY_SPECTATE_NEXT);
         SpecKeyHandler.registerSwitchKey(SwitchSpectatorKey.KEY_SPECTATE_PREV);
+        MinecraftForge.EVENT_BUS.register(OpenShopKey.class);
+        MinecraftForge.EVENT_BUS.register(DismantleBombKey.class);
+        MinecraftForge.EVENT_BUS.register(SwitchSpectatorKey.class);
+        MinecraftForge.EVENT_BUS.register(net.ptcrys.blockoffensive.client.key.TeamChatKey.class);
+        MinecraftForge.EVENT_BUS.register(net.ptcrys.blockoffensive.client.key.VoteKey.class);
+        MinecraftForge.EVENT_BUS.register(RadioKey.class);
+        MinecraftForge.EVENT_BUS.register(MvpMusicKey.class);
         // cs: hud | overlay | tab
         TabManager.getInstance().registerRenderer(new CSGameTabRenderer());
         TabManager.getInstance().registerRenderer(new CSDMTabRenderer());

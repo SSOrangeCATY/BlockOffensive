@@ -33,8 +33,9 @@ public final class ShopActionProgress<K> {
         if (failed != null && failed.delta() < 0) failedRefunds.add(failed.slot());
     }
 
-    public List<Pending<K>> retries(int tick) {
-        return pending.values().stream().filter(p -> tick - p.sentTick() > 0 && tick - p.sentTick() < 120 && (tick - p.sentTick()) % 40 == 0).toList();
+    /** The server has completed this exact transaction, even when replacement keeps counts equal. */
+    public void accepted(long id) {
+        pending.remove(id);
     }
 
     public List<Long> expire(int tick) {

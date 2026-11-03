@@ -155,7 +155,10 @@ AGENTS.md
 docs/*
 !docs/
 !docs/**/*.md
+!docs/world-editor-rewrite/
+!docs/world-editor-rewrite/**
 
 # Misc
 .tmp-readme-wiki-link
 .wiki
+/docs/world-editor-rewrite/

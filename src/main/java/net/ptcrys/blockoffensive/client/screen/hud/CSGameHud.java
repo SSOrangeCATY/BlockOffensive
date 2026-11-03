@@ -68,6 +68,7 @@ public class CSGameHud implements IHudRenderer {
     private KillAnimator killAnimator = new EnderKillAnimator();
     private boolean isStarted = false;
     private volatile CSHudSafeAreaLayouts.HudGeometry frameGeometry;
+    private CSDMOverlay.FrameText frameDmText;
     private Boolean lastSpectatorMode;
 
     /** Scoreboard overlay is drawn whenever CSGameHud is the active game HUD. */
@@ -135,6 +136,7 @@ public class CSGameHud implements IHudRenderer {
         spectatorHudOverlay.reset();
         lastSpectatorMode = null;
         frameGeometry = null;
+        frameDmText = null;
     }
 
     private void syncSpectatorMode(boolean spectator) {
@@ -160,6 +162,7 @@ public class CSGameHud implements IHudRenderer {
         int moneyHeight = Math.max(18, font.lineHeight * 2);
         int combatLeftExtent = Math.max(72, font.width("000") * 2 + 24);
         int combatRightExtent = Math.max(72, font.width("9999") * 2 + 28);
+        frameDmText = deathmatch ? dmOverlay.captureFrameText() : null;
         CSHudSafeAreaLayouts.HudGeometry geometry = CSHudSafeAreaLayouts.geometry(
                 deathmatch ? CSHudSafeAreaLayouts.GameType.CSDM : CSHudSafeAreaLayouts.GameType.CS,
                 screenWidth,
@@ -175,7 +178,8 @@ public class CSGameHud implements IHudRenderer {
                 combatRightExtent,
                 Math.max(20, font.lineHeight * 2 + 4),
                 !deathmatch && CSClientData.isWaiting,
-                !deathmatch && CSClientData.dismantleBombProgress > 0);
+                !deathmatch && CSClientData.dismantleBombProgress > 0,
+                frameDmText == null ? null : frameDmText.metrics());
         frameGeometry = geometry;
         return geometry;
     }
@@ -192,7 +196,7 @@ public class CSGameHud implements IHudRenderer {
                     (CSHudSafeAreaLayouts.CsScoreboardLayout) geometry.scoreboardLayout(),
                     Optional.empty());
         } else {
-            dmOverlay.render(guiGraphics, (CSHudSafeAreaLayouts.CsdmScoreboardLayout) geometry.scoreboardLayout());
+            dmOverlay.render(guiGraphics, (CSHudSafeAreaLayouts.CsdmScoreboardLayout) geometry.scoreboardLayout(), frameDmText);
         }
         deathMessageHud.render(guiGraphics);
         spectatorHudOverlay.render(guiGraphics);
@@ -218,7 +222,7 @@ public class CSGameHud implements IHudRenderer {
                     (CSHudSafeAreaLayouts.CsScoreboardLayout) geometry.scoreboardLayout(),
                     geometry.bottomHud().flatMap(CSHudSafeAreaLayouts.BottomHudLayout::money));
         } else {
-            dmOverlay.render(guiGraphics, (CSHudSafeAreaLayouts.CsdmScoreboardLayout) geometry.scoreboardLayout());
+            dmOverlay.render(guiGraphics, (CSHudSafeAreaLayouts.CsdmScoreboardLayout) geometry.scoreboardLayout(), frameDmText);
         }
         deathMessageHud.render(guiGraphics);
         CSHudSafeAreaLayouts.BottomHudLayout bottomHud = geometry.bottomHud().orElseThrow();
